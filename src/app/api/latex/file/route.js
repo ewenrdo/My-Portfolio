@@ -1,4 +1,5 @@
 import {
+    componentStyleEndpoint,
     contentsEndpoint,
     getDefaultBranch,
     githubErrorResponse,
@@ -20,9 +21,18 @@ export async function GET(request) {
         const { branch, response: branchResponse } = await getDefaultBranch();
         if (branchResponse) return githubErrorResponse(branchResponse.status);
 
-        const response = await githubRequest(
-            `${contentsEndpoint(filePath)}?ref=${encodeURIComponent(branch)}`,
-        );
+        let endpoint = `${contentsEndpoint(filePath)}?ref=${encodeURIComponent(branch)}`;
+        if (filePath.startsWith('components/')) {
+            const treeResponse = await githubRequest(
+                `/repos/ewenrdo/dl-mathinfo-vault/git/trees/${encodeURIComponent(branch)}?recursive=1`,
+            );
+            if (!treeResponse.ok) return githubErrorResponse(treeResponse.status);
+            const tree = await treeResponse.json();
+            const components = (tree.tree || []).find((entry) => entry.path === 'components' && entry.type === 'commit');
+            if (!components) return Response.json({ error: 'Le sous-module de styles est introuvable.' }, { status: 404 });
+            endpoint = componentStyleEndpoint(filePath, components.sha);
+        }
+        const response = await githubRequest(endpoint);
         if (!response.ok) return githubErrorResponse(response.status);
 
         const file = await response.json();

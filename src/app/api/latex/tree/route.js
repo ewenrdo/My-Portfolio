@@ -13,14 +13,27 @@ export async function GET() {
         if (!treeResponse.ok) return githubErrorResponse(treeResponse.status);
 
         const tree = await treeResponse.json();
+        const styles = (tree.tree || [])
+            .filter((entry) => entry.type === 'blob' && entry.path?.toLowerCase().endsWith('.sty'))
+            .map(({ path, sha }) => ({ path, sha }));
+        const components = (tree.tree || []).find((entry) => entry.path === 'components' && entry.type === 'commit');
+        if (components) {
+            const componentTreeResponse = await githubRequest(
+                `/repos/ewenrdo/mathtex-maker/git/trees/${encodeURIComponent(components.sha)}?recursive=1`,
+            );
+            if (!componentTreeResponse.ok) return githubErrorResponse(componentTreeResponse.status);
+            const componentTree = await componentTreeResponse.json();
+            styles.push(...(componentTree.tree || [])
+                .filter((entry) => entry.type === 'blob' && entry.path?.toLowerCase().endsWith('.sty'))
+                .map(({ path, sha }) => ({ path: `components/${path}`, sha })));
+        }
+
         return Response.json({
             branch,
             files: (tree.tree || [])
                 .filter((entry) => entry.type === 'blob' && entry.path?.toLowerCase().endsWith('.tex'))
                 .map(({ path, sha }) => ({ path, sha })),
-            styles: (tree.tree || [])
-                .filter((entry) => entry.type === 'blob' && entry.path?.toLowerCase().endsWith('.sty'))
-                .map(({ path, sha }) => ({ path, sha })),
+            styles,
         }, {
             headers: { 'Cache-Control': 'no-store' },
         });

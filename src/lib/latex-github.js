@@ -67,3 +67,9 @@ export function contentsEndpoint(filePath) {
     const encodedPath = filePath.split('/').map(encodeURIComponent).join('/');
     return `/repos/${OWNER}/${REPO}/contents/${encodedPath}`;
 }
+
+export function componentStyleEndpoint(filePath, revision) {
+    const componentPath = filePath.slice('components/'.length);
+    const encodedPath = componentPath.split('/').map(encodeURIComponent).join('/');
+    return `/repos/ewenrdo/mathtex-maker/contents/${encodedPath}?ref=${encodeURIComponent(revision)}`;
+}
