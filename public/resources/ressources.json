@@ -1034,6 +1034,14 @@
                                 ]
                             },
                             {
+                                "name": "programme.pdf",
+                                "path": "/resources/university/td-ga5/programme.pdf",
+                                "credits": "Muriel Livernet.",
+                                "title": "Programme des examens",
+                                "date": "2026-11-26",
+                                "slug": "ga5-programme"
+                            },
+                            {
                                 "name": "chap1.pdf",
                                 "path": "https://ewenrdo.github.io/dl-mathinfo-vault/lessons/dl3_lmath_info/ga5/chap1/chap1.pdf",
                                 "credits": "Ewen Rodrigues de Oliveira.",
@@ -1243,6 +1251,14 @@
                                 "name": "Ressources visio",
                                 "slug": "pr5-td-ressources-visio",
                                 "children": [
+                                    {
+                                        "name": "programme.pdf",
+                                        "path": "/resources/university/td-pr5/programme.pdf",
+                                        "credits": "Mathieu Merle.",
+                                        "title": "Programme des examens",
+                                        "date": "2026-11-26",
+                                        "slug": "pr5-programme"
+                                    },
                                     {
                                         "name": "cc1-annule.pdf",
                                         "path": "/resources/notes/PR5/cc1-annule.pdf",

@@ -1,35 +1,10 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import DockNav from '../assets/components/DockNav';
 
 const MATIERES = [
-    /*
-    {
-        key: 'proba',
-        label: 'Probabilités Discrètes',
-        desc: 'Introduction aux probabilités dans le cas du discret.',
-        icon: 'fa-dice'
-    },
-    {
-        key: 'analyse',
-        label: 'Analyse-Algèbre',
-        desc: 'Étude des espaces euclidiens et séries de fonctions',
-        icon: 'fa-calculator'
-    },
-    {
-        key: 'c',
-        label: 'Langage C',
-        desc: 'Découverte de la programmation bas niveau et de la gestion mémoire.',
-        icon: 'fa-code'
-    },
-    {
-        key: 'algo',
-        label: "Algorithmique 4",
-        desc: 'Complexité et algorithmes de tris et structures binaires.',
-        icon: 'fa-project-diagram'
-    },
-    */
     {
         key: 'algo5',
         label: "Algorithmique 5",
@@ -123,12 +98,12 @@ export default function Simulateur() {
         }
     };
 
-    const [groupes, setGroupes] = useState(() => getInitial('simulateur_groupes', { CC1: '', P: '', CC2: '', E: '' }));
+    const [groupes, setGroupes] = useState(() => getInitial('simulateur_groupes', { CC: '', E: '' }));
     const [algo, setAlgo] = useState(() => getInitial('simulateur_algo', { CC1: '', CC2: '', E: '' }));
     const [progFonct, setProgFonct] = useState(() => getInitial('simulateur_progFonct', { P: '', E: '' }));
-    const [proba, setProba] = useState(() => getInitial('simulateur_proba', { CC1: '', P: '', CC2: '', E: '' }));
-    const [calculDiff, setCalculDiff] = useState(() => getInitial('simulateur_calculDiff', { CC1: '', CC2: '', CC3: '', E: '' }));
-    const [results, setResults] = useState({ groupes: null, algo: null, progFonct: null, calculDiff: null });
+    const [proba, setProba] = useState(() => getInitial('simulateur_proba', { CC: '', E: '' }));
+    const [calculDiff, setCalculDiff] = useState(() => getInitial('simulateur_calculDiff', { CC: '', E: '' }));
+    const [results, setResults] = useState({ groupes: null, algo: null, progFonct: null, proba: null, calculDiff: null });
 
     // Synchronisation localStorage
     useEffect(() => {
@@ -169,33 +144,28 @@ export default function Simulateur() {
         setResults(r => ({ ...r, progFonct: { NF1: NF1.toFixed(2), requiredExam } }));
     }
 
-    // Intégration et Probabilités 
+    // Intégration et Probabilités (PR5)
     function calcProba() {
-        const CC1 = parseFloat(proba.CC1) || 0;
-        const P = parseFloat(proba.P) || 0;
-        const CC2 = parseFloat(proba.CC2) || 0;
+        const CC = parseFloat(proba.CC) || 0;
         const E = parseFloat(proba.E) || 0;
 
-        // NF1 = 1/8(max(CC1,E)+2max(P,E)+max(CC2,E)+4E)
-        const NF1 = (Math.max(CC1, E) + 2 * Math.max(P, E) + Math.max(CC2, E) + 4 * E) / 8;
+        // NF1 = max((CC + E) / 2, E)
+        const NF1 = Math.max((CC + E) / 2, E);
         const requiredExam = isEmpty(proba.E)
-            ? getRequiredExamGrade(exam => (Math.max(CC1, exam) + 2 * Math.max(P, exam) + Math.max(CC2, exam) + 4 * exam) / 8)
+            ? getRequiredExamGrade(exam => Math.max((CC + exam) / 2, exam))
             : null;
         setResults(r => ({ ...r, proba: { NF1: NF1.toFixed(2), requiredExam } }));
     }
 
-    // Groupes
+    // Groupes et actions (GA5)
     function calcGroupes() {
-        const CC1 = parseFloat(groupes.CC1) || 0;
-        const P = parseFloat(groupes.P) || 0;
-        const CC2 = parseFloat(groupes.CC2) || 0;
+        const CC = parseFloat(groupes.CC) || 0;
         const E = parseFloat(groupes.E) || 0;
 
-        //NF1=(max(C1,E)+max(C2,E))/8+(max(P,E)/4+E/2.
-
-        const NF1 = (Math.max(CC1, E) + Math.max(CC2, E)) / 8 + (Math.max(P, E) / 4 + E / 2);
+        // NF1 = max((CC + E) / 2, E)
+        const NF1 = Math.max((CC + E) / 2, E);
         const requiredExam = isEmpty(groupes.E)
-            ? getRequiredExamGrade(exam => (Math.max(CC1, exam) + Math.max(CC2, exam)) / 8 + (Math.max(P, exam) / 4 + exam / 2))
+            ? getRequiredExamGrade(exam => Math.max((CC + exam) / 2, exam))
             : null;
         setResults(r => ({ ...r, groupes: { NF1: NF1.toFixed(2), requiredExam } }));
     }
@@ -214,16 +184,15 @@ export default function Simulateur() {
         setResults(r => ({ ...r, algo: { NF1: NF1.toFixed(2), requiredExam } }));
     }
 
+    // Calcul Différentiel (CD5)
     function calcCalculDiff() {
-        const CC1 = parseFloat(calculDiff.CC1) || 0;
-        const CC2 = parseFloat(calculDiff.CC2) || 0;
-        const CC3 = parseFloat(calculDiff.CC3) || 0;
+        const CC = parseFloat(calculDiff.CC) || 0;
         const E = parseFloat(calculDiff.E) || 0;
 
-        // NF1 = 1/2(E + 1/3 * (max(E, CC1) + max(E, CC2) + max(E, CC3)))
-        const NF1 = 1 / 2 * (E + 1 / 3 * (Math.max(E, CC1) + Math.max(E, CC2) + Math.max(E, CC3)));
+        // NF1 = max((CC + E) / 2, E)
+        const NF1 = Math.max((CC + E) / 2, E);
         const requiredExam = isEmpty(calculDiff.E)
-            ? getRequiredExamGrade(exam => 1 / 2 * (exam + 1 / 3 * (Math.max(exam, CC1) + Math.max(exam, CC2) + Math.max(exam, CC3))))
+            ? getRequiredExamGrade(exam => Math.max((CC + exam) / 2, exam))
             : null;
         setResults(r => ({ ...r, calculDiff: { NF1: NF1.toFixed(2), requiredExam } }));
     }
@@ -281,30 +250,29 @@ export default function Simulateur() {
 
                         <div className="simulator-body">
 
-                            {/* FORMULAIRE GROUPES */}
+                            {/* FORMULAIRE GROUPES (GA5) */}
                             {selectedMatiere === 'groupes' && (
                                 <div className="simulator-form">
                                     <div className="input-container-row">
                                         <div className="input-group">
-                                            <label htmlFor="cc1">Contrôle Continu 1</label>
-                                            <input id="cc1" type="number" placeholder="CC1" className="apple-input" value={groupes.CC1} onChange={e => setGroupes({ ...groupes, CC1: e.target.value })} />
+                                            <label htmlFor="cc_groupes">Contrôle Continu (décembre)</label>
+                                            <input id="cc_groupes" type="number" placeholder="CC" className="apple-input" value={groupes.CC ?? ''} onChange={e => setGroupes({ ...groupes, CC: e.target.value })} />
                                         </div>
                                         <div className="input-group">
-                                            <label htmlFor="p">Partiel</label>
-                                            <input id="p" type="number" placeholder="P" className="apple-input" value={groupes.P} onChange={e => setGroupes({ ...groupes, P: e.target.value })} />
-                                        </div>
-                                        <div className="input-group">
-                                            <label htmlFor="cc2">Contrôle Continu 2</label>
-                                            <input id="cc2" type="number" placeholder="CC2" className="apple-input" value={groupes.CC2} onChange={e => setGroupes({ ...groupes, CC2: e.target.value })} />
-                                        </div>
-                                        <div className="input-group">
-                                            <label htmlFor="egroupes">Note Examen</label>
-                                            <input id="egroupes" type="number" placeholder="E" className="apple-input" value={groupes.E} onChange={e => setGroupes({ ...groupes, E: e.target.value })} />
+                                            <label htmlFor="e_groupes">Examen (janvier)</label>
+                                            <input id="e_groupes" type="number" placeholder="E" className="apple-input" value={groupes.E ?? ''} onChange={e => setGroupes({ ...groupes, E: e.target.value })} />
                                         </div>
                                     </div>
 
                                     <div className="simulator-formula">
-                                        <p>Formule de calcul : <b>NF1 = (max(CC1, E) + max(CC2, E)) / 8 + (max(P, E) / 4 + E / 2)</b></p>
+                                        <p>Formule de calcul : <b>NF1 = max((CC + E) / 2, E)</b></p>
+                                        <p>
+                                            Contenu des évaluations :{' '}
+                                            <Link href="/ressources?slug=ga5-programme">
+                                                consulter le programme de GA5
+                                            </Link>
+                                            .
+                                        </p>
                                     </div>
 
                                     <div className="action-buttons">
@@ -346,6 +314,7 @@ export default function Simulateur() {
                                             </ul>
                                             <b>IMPORTANT : La note calculée ne tient pas compte de l'harmonisation des notes qui aura lieu en fin de semestre.</b>
                                         </p>
+                                        <p>Contenu des évaluations : on attend des informations, mais les enseignants n'ont pas encore répondu.</p>
                                     </div>
 
                                     <div className="action-buttons">
@@ -375,6 +344,7 @@ export default function Simulateur() {
 
                                     <div className="simulator-formula">
                                         <p>Formule de calcul : <b>NF1 = max(P / 3 + 2 / 3 * E, E)</b></p>
+                                        <p>Contenu des évaluations : on attend des informations, mais les enseignants n'ont pas encore répondu.</p>
                                     </div>
 
                                     <div className="action-buttons">
@@ -389,35 +359,28 @@ export default function Simulateur() {
                                 </div>
                             )}
 
+                            {/* FORMULAIRE PROBA (PR5) */}
                             {selectedMatiere === 'integ' && (
                                 <div className="simulator-form">
                                     <div className="input-container-row">
-                                    <div className="input-group">
-                                        <label htmlFor="cc1_p">CC1</label>
-                                        <input id="cc1_p" type="number" placeholder="CC1" className="apple-input" value={proba.CC1} onChange={e => setProba({ ...proba, CC1: e.target.value })} />
+                                        <div className="input-group">
+                                            <label htmlFor="cc_proba">Contrôle Continu (décembre)</label>
+                                            <input id="cc_proba" type="number" placeholder="CC" className="apple-input" value={proba.CC ?? ''} onChange={e => setProba({ ...proba, CC: e.target.value })} />
+                                        </div>
+                                        <div className="input-group">
+                                            <label htmlFor="e_proba">Examen (janvier)</label>
+                                            <input id="e_proba" type="number" placeholder="E" className="apple-input" value={proba.E ?? ''} onChange={e => setProba({ ...proba, E: e.target.value })} />
+                                        </div>
                                     </div>
-                                    <div className="input-group">
-                                        <label htmlFor="p_p">Partiel</label>
-                                        <input id="p_p" type="number" placeholder="P" className="apple-input" value={proba.P} onChange={e => setProba({ ...proba, P: e.target.value })} />
-                                    </div>
-                                    <div className="input-group">
-                                        <label htmlFor="cc2_p">CC2</label>
-                                        <input id="cc2_p" type="number" placeholder="CC2" className="apple-input" value={proba.CC2} onChange={e => setProba({ ...proba, CC2: e.target.value })} />
-                                    </div>
-                                    <div className="input-group">
-                                        <label htmlFor="e_p">Note Examen</label>
-                                        <input id="e_p" type="number" placeholder="E" className="apple-input" value={proba.E} onChange={e => setProba({ ...proba, E: e.target.value })} />
-                                    </div>
-                                    </div>
+
                                     <div className="simulator-formula">
-                                        <p>Formule de calcul : <b>NF1 = (max(CC1,E) + 2 * max(P,E) + max(CC2,E) + 4 * E) / 8</b><br />
-                                            Dates des épreuves :
-                                            <ul>
-                                                <li>CC1 : 7 octobre 2026 - 1h</li>
-                                                <li>P : 7 novembre 2026 à 9h30 - 2h</li>
-                                                <li>CC2 : début décembre 2026 (après le 2 décembre) - 1h</li>
-                                                <li>E : début janvier 2027 - 1h</li>
-                                            </ul>
+                                        <p>Formule de calcul : <b>NF1 = max((CC + E) / 2, E)</b></p>
+                                        <p>
+                                            Contenu des évaluations :{' '}
+                                            <Link href="/ressources?slug=pr5-programme">
+                                                consulter le programme de PR5
+                                            </Link>
+                                            .
                                         </p>
                                     </div>
 
@@ -433,29 +396,25 @@ export default function Simulateur() {
                                 </div>
                             )}
 
+                            {/* FORMULAIRE CALCUL DIFF (CD5) */}
                             {selectedMatiere === 'diff' && (
                                 <div className="simulator-form">
                                     <div className="input-container-row">
                                         <div className="input-group">
-                                            <label htmlFor="cc1_diff">Contrôle Continu 1</label>
-                                            <input id="cc1_diff" type="number" placeholder="CC1" className="apple-input" value={calculDiff.CC1} onChange={e => setCalculDiff({ ...calculDiff, CC1: e.target.value })} />
+                                            <label htmlFor="cc_diff">Contrôle Continu (décembre)</label>
+                                            <input id="cc_diff" type="number" placeholder="CC" className="apple-input" value={calculDiff.CC ?? ''} onChange={e => setCalculDiff({ ...calculDiff, CC: e.target.value })} />
                                         </div>
                                         <div className="input-group">
-                                            <label htmlFor="cc2_diff">Contrôle Continu 2</label>
-                                            <input id="cc2_diff" type="number" placeholder="CC2" className="apple-input" value={calculDiff.CC2} onChange={e => setCalculDiff({ ...calculDiff, CC2: e.target.value })} />
-                                        </div>
-                                        <div className="input-group">
-                                            <label htmlFor="cc3_diff">Contrôle Continu 3</label>
-                                            <input id="cc3_diff" type="number" placeholder="CC3" className="apple-input" value={calculDiff.CC3} onChange={e => setCalculDiff({ ...calculDiff, CC3: e.target.value })} />
-                                        </div>
-                                        <div className="input-group">
-                                            <label htmlFor="e_diff">Note Examen</label>
-                                            <input id="e_diff" type="number" placeholder="E" className="apple-input" value={calculDiff.E} onChange={e => setCalculDiff({ ...calculDiff, E: e.target.value })} />
+                                            <label htmlFor="e_diff">Examen (janvier)</label>
+                                            <input id="e_diff" type="number" placeholder="E" className="apple-input" value={calculDiff.E ?? ''} onChange={e => setCalculDiff({ ...calculDiff, E: e.target.value })} />
                                         </div>
                                     </div>
 
                                     <div className="simulator-formula">
-                                        <p>Formule de calcul : <b>NF1 = 1/2(E + 1/3 * (max(E, CC1) + max(E, CC2) + max(E, CC3)))</b></p>
+                                        <p>Formule de calcul : <b>NF1 = max((CC + E) / 2, E)</b></p>
+                                        <p>
+                                            Contenu des évaluations : tout ce qui a été vu en présentiel seulement (avec en bonus peut-être une partie différentiabilité, pas sûr).
+                                        </p>
                                     </div>
 
                                     <div className="action-buttons">
@@ -475,6 +434,7 @@ export default function Simulateur() {
                                     <p className="coming-soon-text">Le simulateur pour cette matière n'est pas disponible, l'enseignante n'ayant pas donné de formule explicite.</p>
                                     <div className="simulator-formula">
                                         <p>Évaluations : examen écrit (probablement en janvier), un projet (en trinôme) et deux QCM (un au moment des vacances, un autre plus tard).</p>
+                                        <p>Contenu des évaluations : on attend des informations, mais les enseignants n'ont pas encore répondu.</p>
                                     </div>
                                 </div>
                             }
