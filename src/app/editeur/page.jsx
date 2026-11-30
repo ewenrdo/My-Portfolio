@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import DockNav from '../../assets/components/DockNav';
 import BlockEditor from '../../assets/components/editeur/BlockEditor';
 import EditorTopbar from '../../assets/components/editeur/EditorTopbar';
 import FileSidebar from '../../assets/components/editeur/FileSidebar';
@@ -26,10 +25,37 @@ function sortedFiles(files) {
     return [...files].sort((a, b) => a.path.localeCompare(b.path));
 }
 
+function getPackageNames(sources) {
+    const packages = new Set();
+    sources.forEach((source) => {
+        const expression = /\\(?:usepackage|RequirePackage)(?:\[[^\]]*\])?\s*\{([^}]+)\}/g;
+        let match;
+        while ((match = expression.exec(source)) !== null) {
+            match[1].split(',').forEach((name) => {
+                const normalized = name.trim().replace(/\.sty$/i, '');
+                if (/^[\w.-]+$/.test(normalized)) packages.add(normalized);
+            });
+        }
+    });
+    return [...packages];
+}
+
+function packageStylePath(name, styles, documentPath) {
+    const matches = styles.filter((style) => style.path.split('/').pop().toLowerCase() === `${name}.sty`.toLowerCase());
+    const directory = documentPath.split('/').slice(0, -1).join('/');
+    return matches.sort((a, b) => {
+        const aLocal = a.path.startsWith(`${directory}/`) ? 0 : 1;
+        const bLocal = b.path.startsWith(`${directory}/`) ? 0 : 1;
+        return aLocal - bLocal || a.path.localeCompare(b.path);
+    })[0]?.path;
+}
+
 export default function Editeur() {
     const [files, setFiles] = useState([]);
+    const [styleFiles, setStyleFiles] = useState([]);
     const [selectedPath, setSelectedPath] = useState('');
     const [document, setDocument] = useState({ preamble: '', blocks: [], suffix: '' });
+    const [previewSources, setPreviewSources] = useState([]);
     const [originalContent, setOriginalContent] = useState('');
     const [currentSha, setCurrentSha] = useState('');
     const [mode, setMode] = useState('Cours');
@@ -65,13 +91,75 @@ export default function Editeur() {
             .then(async (response) => {
                 const data = await response.json();
                 if (!response.ok) throw new Error(data.error || 'Impossible de charger les fichiers.');
-                if (!cancelled) setFiles(sortedFiles(data.files || []));
+                if (!cancelled) {
+                    setFiles(sortedFiles(data.files || []));
+                    setStyleFiles(data.styles || []);
+                }
             })
             .catch((loadError) => {
                 if (!cancelled) setError(loadError.message);
             });
         return () => { cancelled = true; };
     }, []);
+
+    useEffect(() => {
+        if (!selectedPath) {
+            setPreviewSources([]);
+            return undefined;
+        }
+        let cancelled = false;
+        const directory = selectedPath.split('/').slice(0, -1).join('/');
+        const directoryParts = directory ? directory.split('/') : [];
+        const candidateDirectories = new Set(['']);
+        directoryParts.forEach((_, index) => candidateDirectories.add(directoryParts.slice(0, index + 1).join('/')));
+        const masterNames = new Set(['main.tex', 'master.tex', 'cours.tex', 'course.tex', 'index.tex']);
+        const masterPaths = files
+            .filter((file) => candidateDirectories.has(file.path.split('/').slice(0, -1).join('/'))
+                && masterNames.has(file.path.split('/').pop().toLowerCase())
+                && file.path !== selectedPath)
+            .map((file) => file.path);
+
+        async function loadPreviewSources() {
+            const sources = [originalContent];
+            const relatedDocuments = await Promise.all(masterPaths.map(async (path) => {
+                try {
+                    const response = await fetch(`/api/latex/file?path=${encodeURIComponent(path)}`);
+                    if (!response.ok) return '';
+                    return (await response.json()).content || '';
+                } catch {
+                    return '';
+                }
+            }));
+            sources.push(...relatedDocuments.filter(Boolean));
+            const loadedStyles = new Map();
+            let packageNames = getPackageNames(sources);
+            for (let depth = 0; depth < 3 && packageNames.length; depth += 1) {
+                const paths = packageNames
+                    .map((name) => packageStylePath(name, styleFiles, selectedPath))
+                    .filter((path) => path && !loadedStyles.has(path));
+                if (!paths.length) break;
+                const results = await Promise.all(paths.map(async (path) => {
+                    try {
+                        const response = await fetch(`/api/latex/file?path=${encodeURIComponent(path)}`);
+                        if (!response.ok) return [path, ''];
+                        const data = await response.json();
+                        return [path, data.content || ''];
+                    } catch {
+                        return [path, ''];
+                    }
+                }));
+                results.forEach(([path, source]) => {
+                    if (source) loadedStyles.set(path, source);
+                });
+                packageNames = getPackageNames([...loadedStyles.values()]);
+            }
+            if (!cancelled) setPreviewSources([...sources, ...loadedStyles.values()]);
+        }
+
+        setPreviewSources([originalContent]);
+        loadPreviewSources();
+        return () => { cancelled = true; };
+    }, [files, originalContent, selectedPath, styleFiles]);
 
     useEffect(() => {
         function adaptWorkspace() {
@@ -328,12 +416,11 @@ export default function Editeur() {
                                 onTransformBlock={transformBlock}
                                 onDeleteBlock={deleteBlock}
                             />
-                            <LivePreview blocks={document.blocks} view={view} />
+                            <LivePreview blocks={document.blocks} view={view} sources={previewSources} path={selectedPath} />
                         </div>
                     )}
                 </main>
             </div>
-            <DockNav />
             {toast && <div className="latex-toast" role="status"><i className="fas fa-circle-check" aria-hidden="true" />{toast}</div>}
             <PublishModal
                 open={publishOpen}

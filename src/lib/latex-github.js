@@ -12,6 +12,16 @@ export function isValidLatexPath(filePath) {
         && filePath.split('/').every((part) => part && part !== '.' && part !== '..');
 }
 
+export function isValidLatexStylePath(filePath) {
+    return typeof filePath === 'string'
+        && filePath.length > 0
+        && filePath.length <= 1024
+        && filePath.toLowerCase().endsWith('.sty')
+        && !filePath.startsWith('/')
+        && !filePath.includes('\\')
+        && filePath.split('/').every((part) => part && part !== '.' && part !== '..');
+}
+
 export async function githubRequest(endpoint, options = {}) {
     const token = process.env.GITHUB_TOKEN;
     const headers = {

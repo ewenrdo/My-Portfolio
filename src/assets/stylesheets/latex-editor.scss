@@ -4,7 +4,9 @@
     --latex-border: rgba(26, 28, 35, 0.09);
     --latex-paper-blue: #0047ab;
     position: relative;
-    min-height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
     background: #f7f7f6;
     color: var(--latex-ink);
     font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Rubik', sans-serif;
@@ -22,7 +24,10 @@
 }
 
 .latex-workspace-main {
-    min-height: 100vh;
+    display: flex;
+    height: 100%;
+    min-height: 0;
+    flex-direction: column;
     transition: margin-left 220ms ease;
 }
 
@@ -33,7 +38,7 @@
 .latex-file-sidebar {
     position: fixed;
     z-index: 1035;
-    inset: 0 auto 6.4rem 0;
+    inset: 0 auto 0 0;
     display: flex;
     width: 17rem;
     flex-direction: column;
@@ -468,14 +473,19 @@
 }
 
 .latex-workspace-content {
-    min-height: calc(100vh - 4.35rem);
-    padding: 1.5rem clamp(1rem, 2.4vw, 2rem) 8.6rem;
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 0.8rem clamp(1rem, 2.4vw, 2rem) 1rem;
 }
 
 .latex-workspace-columns {
     display: grid;
     width: min(100%, 92rem);
-    min-height: calc(100vh - 6.3rem);
+    min-height: 0;
+    flex: 1;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: clamp(1rem, 2vw, 2rem);
     margin: 0 auto;
@@ -487,7 +497,14 @@
     .latex-editor-column,
     .latex-preview-column {
         min-width: 0;
+        min-height: 0;
     }
+}
+
+.latex-editor-column {
+    display: flex;
+    min-height: 0;
+    flex-direction: column;
 }
 
 .view-editor .latex-workspace-columns {
@@ -507,13 +524,17 @@
 }
 
 .latex-editor-column-header {
-    position: relative;
+    position: sticky;
+    z-index: 20;
+    top: 0;
     display: flex;
     min-height: 3.2rem;
     align-items: center;
     justify-content: space-between;
     gap: 0.7rem;
     margin-bottom: 0.9rem;
+    padding: 0.25rem 0;
+    background: #f7f7f6;
 
     > div {
         display: flex;
@@ -559,8 +580,50 @@
 .latex-block-canvas {
     position: relative;
     display: flex;
+    min-height: 0;
+    flex: 1;
     flex-direction: column;
     gap: 0.7rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0 0.35rem 1rem 0;
+}
+
+.latex-page-break {
+    display: flex;
+    min-height: 2rem;
+    align-items: center;
+    gap: 0.65rem;
+    color: #77787e;
+    font-size: 0.7rem;
+
+    &::before,
+    &::after {
+        height: 0;
+        flex: 1;
+        border-top: 1px dashed rgba(23, 24, 28, 0.24);
+        content: '';
+    }
+
+    code {
+        color: #666;
+        font-size: 0.68rem;
+    }
+
+    button {
+        width: 1.5rem;
+        height: 1.5rem;
+        border: 0;
+        border-radius: 50%;
+        background: transparent;
+        color: #777;
+        cursor: pointer;
+
+        &:hover {
+            background: rgba(0, 0, 0, 0.07);
+            color: #111;
+        }
+    }
 }
 
 .latex-block-card {
@@ -711,6 +774,8 @@
 
 .latex-block-content textarea,
 .latex-block-title-input input,
+.latex-block-title-input textarea,
+.latex-block-meta textarea,
 .latex-block-meta input:not([type='checkbox']),
 .latex-block-meta select {
     width: 100%;
@@ -732,10 +797,21 @@
 .latex-block-content textarea {
     min-height: 4.4rem;
     line-height: 1.55;
-    resize: vertical;
+    overflow: hidden;
+    resize: none;
+    vertical-align: top;
 
     &::placeholder {
         color: #b1b1b3;
+    }
+
+    .latex-block-title-input textarea,
+    .latex-block-meta textarea {
+        min-height: 2.35rem;
+        line-height: 1.4;
+        overflow: hidden;
+        resize: none;
+        vertical-align: top;
     }
 
     &.is-code,
@@ -877,14 +953,15 @@
 }
 
 .latex-math-toolbar {
-    position: sticky;
+    display: none;
+    position: relative;
     z-index: 50;
-    bottom: 7.3rem;
+    flex: 0 0 auto;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 0.28rem;
-    margin: 1.1rem 0 0;
+    margin: 0.75rem 0 0;
     padding: 0.55rem;
     border: 1px solid rgba(25, 26, 30, 0.08);
     border-radius: 0.8rem;
@@ -908,6 +985,10 @@
             color: #111;
         }
     }
+}
+
+.latex-math-toolbar.is-visible {
+    display: flex;
 }
 
 .latex-toolbar-label {
@@ -942,7 +1023,7 @@
 }
 
 .latex-paper-scroll {
-    min-height: 20rem;
+    min-height: 0;
     flex: 1;
     overflow: auto;
     padding: 1rem;
@@ -970,14 +1051,19 @@
 
 .latex-paper-topline {
     display: flex;
-    justify-content: space-between;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.65rem;
     margin: 0 0 2.3rem;
     padding-bottom: 0.45rem;
-    border-bottom: 1px solid #e8e8e8;
+    border-bottom: 1px solid #d6d6d6;
     color: #8a8a8a;
     font-size: 0.55rem;
     font-weight: 700;
     letter-spacing: 0.09em;
+
+    span:nth-child(2) { text-align: center; }
+    span:nth-child(3) { text-align: right; }
 }
 
 .latex-paper-title {
@@ -994,7 +1080,6 @@
     gap: 0.55rem;
     margin: 1.6rem 0 0.75rem;
     padding-bottom: 0.35rem;
-    border-bottom: 1px solid rgba(0, 71, 171, 0.2);
     color: #0047ab;
     font-size: 1.1rem;
     font-weight: 700;
@@ -1143,13 +1228,91 @@
 
 .latex-paper-footer {
     display: flex;
-    justify-content: center;
+    min-height: 2rem;
+    align-items: center;
+    justify-content: flex-start;
     gap: 0.45rem;
     margin-top: 4rem;
     padding-top: 0.5rem;
     border-top: 1px solid #eee;
     color: #999;
     font-size: 0.58rem;
+}
+
+.latex-paper-footer-author { color: #666; }
+
+.latex-paper-license {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+
+    > span {
+        display: inline-grid;
+        width: 1rem;
+        height: 1rem;
+        place-items: center;
+        border: 1px solid currentColor;
+        border-radius: 50%;
+        font-size: 0.43rem;
+        font-weight: 700;
+    }
+}
+
+.latex-paper-page-number {
+    margin-left: auto;
+    color: #666;
+}
+
+.latex-preview-page-break {
+    margin: 1.5rem 0;
+    border-top: 1px dashed #bbb;
+    break-after: page;
+}
+
+.latex-paper-inline-environment {
+    margin: 0.65rem 0;
+    color: #333;
+
+    strong { margin-right: 0.2rem; }
+
+    &.tone-orange strong { color: #ff7300; }
+    &.tone-cyan strong { color: #0099cc; }
+    &.tone-proof strong { color: #222; }
+}
+
+.latex-paper-callout.tone-proof {
+    border: 0;
+    padding: 0;
+    background: transparent;
+}
+
+.latex-paper-callout.tone-proof .latex-paper-callout-title {
+    display: inline;
+    color: #222;
+}
+
+.latex-paper-callout.tone-pink {
+    border-width: 1px;
+    border-left-width: 1px;
+    border-color: #d61769;
+}
+
+.latex-paper-callout.tone-orange,
+.latex-paper-callout.tone-cyan {
+    border: 0;
+    padding: 0;
+    background: transparent;
+}
+
+.latex-paper-callout.tone-orange .latex-paper-callout-title,
+.latex-paper-callout.tone-cyan .latex-paper-callout-title {
+    display: inline;
+}
+
+.latex-paper-callout.tone-orange .latex-paper-callout-content,
+.latex-paper-callout.tone-cyan .latex-paper-callout-content {
+    display: inline;
+    margin-left: 0.3rem;
 }
 
 .latex-workspace-welcome {
@@ -1522,17 +1685,17 @@
     }
 
     .latex-workspace-content {
-        min-height: calc(100vh - 4rem);
-        padding: 1rem 0.7rem 8.5rem;
+        padding: 0.55rem 0.7rem 0.7rem;
     }
 
     .latex-workspace-columns {
         display: block;
-        min-height: 0;
+        height: 100%;
 
         .latex-editor-column,
         .latex-preview-column {
-            min-height: 55vh;
+            height: 100%;
+            min-height: 0;
         }
     }
 
@@ -1542,7 +1705,7 @@
     }
 
     .view-split .latex-preview-column {
-        margin-top: 1.6rem;
+        margin-top: 0;
     }
 
     .latex-paper-scroll {
@@ -1556,7 +1719,6 @@
     }
 
     .latex-math-toolbar {
-        bottom: 6.8rem;
         gap: 0.12rem;
         padding: 0.4rem;
 

@@ -18,6 +18,9 @@ export async function GET() {
             files: (tree.tree || [])
                 .filter((entry) => entry.type === 'blob' && entry.path?.toLowerCase().endsWith('.tex'))
                 .map(({ path, sha }) => ({ path, sha })),
+            styles: (tree.tree || [])
+                .filter((entry) => entry.type === 'blob' && entry.path?.toLowerCase().endsWith('.sty'))
+                .map(({ path, sha }) => ({ path, sha })),
         }, {
             headers: { 'Cache-Control': 'no-store' },
         });

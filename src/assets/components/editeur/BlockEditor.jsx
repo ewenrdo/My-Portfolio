@@ -102,7 +102,19 @@ export default function BlockEditor({
 }) {
     const [slashMenuIndex, setSlashMenuIndex] = useState(null);
     const [draggedIndex, setDraggedIndex] = useState(null);
+    const [fieldFocused, setFieldFocused] = useState(false);
     const activeField = useRef(null);
+
+    function resizeTextarea(element) {
+        if (!element) return;
+        element.style.height = 'auto';
+        element.style.height = `${element.scrollHeight}px`;
+    }
+
+    function focusField(event, field) {
+        activeField.current = { ...field, element: event.currentTarget };
+        setFieldFocused(true);
+    }
 
     function insertToolbarText(tool) {
         if (!activeField.current) return;
@@ -128,7 +140,7 @@ export default function BlockEditor({
     }
 
     return (
-        <div className="latex-editor-column">
+        <div className={`latex-editor-column ${fieldFocused ? 'has-focused-field' : ''}`}>
             <div className="latex-editor-column-header">
                 <div><span className="latex-column-eyebrow">ÉDITION</span><strong>Contenu du cours</strong></div>
                 <button type="button" className="latex-add-block-button" onClick={() => setSlashMenuIndex(slashMenuIndex === -1 ? null : -1)}>＋ Ajouter</button>
@@ -140,6 +152,14 @@ export default function BlockEditor({
                     const contentIndex = contentArgumentIndex(block);
                     const isRaw = block.type === 'raw';
                     const value = isRaw ? block.source : block.args?.[contentIndex] || '';
+                    if (block.type === 'pageBreak') {
+                        return (
+                            <div className="latex-page-break" key={`${index}-page-break`}>
+                                <span>Saut de page (<code>\newpage</code>)</span>
+                                <button type="button" onClick={() => onDeleteBlock(index)} aria-label="Supprimer le saut de page">×</button>
+                            </div>
+                        );
+                    }
                     return (
                         <article
                             key={`${index}-${block.command || block.type}`}
@@ -180,7 +200,7 @@ export default function BlockEditor({
                                             </label>
                                             <label>
                                                 <span>Titre</span>
-                                                <input value={block.args?.[1] || ''} onChange={(event) => onUpdateBlock(index, updateArg(block, 1, event.target.value))} placeholder="Titre du résultat" />
+                                                <textarea rows={1} ref={resizeTextarea} value={block.args?.[1] || ''} onFocus={(event) => focusField(event, { blockIndex: index, argIndex: 1 })} onBlur={() => setFieldFocused(false)} onChange={(event) => { resizeTextarea(event.currentTarget); onUpdateBlock(index, updateArg(block, 1, event.target.value)); }} placeholder="Titre du résultat" />
                                             </label>
                                             <label className="latex-admitted-switch">
                                                 <input type="checkbox" checked={block.args?.[2] === 'true'} onChange={(event) => onUpdateBlock(index, updateArg(block, 2, String(event.target.checked)))} />
@@ -191,7 +211,7 @@ export default function BlockEditor({
                                     {['method', 'tip'].includes(block.type) && (
                                         <label className="latex-block-title-input">
                                             <span>Titre</span>
-                                            <input value={block.args?.[0] || ''} onChange={(event) => onUpdateBlock(index, updateArg(block, 0, event.target.value))} placeholder="Titre du bloc" />
+                                            <textarea rows={1} ref={resizeTextarea} value={block.args?.[0] || ''} onFocus={(event) => focusField(event, { blockIndex: index, argIndex: 0 })} onBlur={() => setFieldFocused(false)} onChange={(event) => { resizeTextarea(event.currentTarget); onUpdateBlock(index, updateArg(block, 0, event.target.value)); }} placeholder="Titre du bloc" />
                                         </label>
                                     )}
                                     {block.type === 'carreaux' && (
@@ -204,10 +224,12 @@ export default function BlockEditor({
                                         <label className={`latex-block-content ${block.type === 'lstlisting' || isRaw ? 'is-code' : ''}`}>
                                             <span>{isRaw ? 'Paragraphe ou LaTeX personnalisé' : 'Contenu'}</span>
                                             <textarea
+                                                ref={resizeTextarea}
                                                 value={value}
-                                                rows={isRaw || block.type === 'lstlisting' ? 5 : Math.min(7, Math.max(3, value.split('\n').length + 1))}
+                                                rows={Math.max(1, value.split('\n').length)}
                                                 spellCheck={block.type !== 'lstlisting'}
-                                                onFocus={(event) => { activeField.current = { blockIndex: index, argIndex: isRaw ? null : contentIndex, element: event.currentTarget }; }}
+                                                onFocus={(event) => focusField(event, { blockIndex: index, argIndex: isRaw ? null : contentIndex })}
+                                                onBlur={() => setFieldFocused(false)}
                                                 onKeyDown={(event) => {
                                                     if (event.key === '/' && !event.currentTarget.value.slice(0, event.currentTarget.selectionStart).split('\n').pop().trim()) {
                                                         event.preventDefault();
@@ -215,6 +237,7 @@ export default function BlockEditor({
                                                     }
                                                 }}
                                                 onChange={(event) => {
+                                                    resizeTextarea(event.currentTarget);
                                                     if (isRaw) onUpdateRawBlock(index, event.target.value);
                                                     else onUpdateBlock(index, updateArg(block, contentIndex, event.target.value));
                                                 }}
@@ -225,10 +248,13 @@ export default function BlockEditor({
                                     {['docTitle', 'section', 'subsection', 'subsubsection', 'courseEnd'].includes(block.type) && (
                                         <label className="latex-block-title-input">
                                             <span>{block.type === 'docTitle' ? 'Titre du cours' : blockHeading(block)}</span>
-                                            <input
+                                            <textarea
+                                                rows={1}
+                                                ref={resizeTextarea}
                                                 value={block.args?.[0] || ''}
-                                                onFocus={(event) => { activeField.current = { blockIndex: index, argIndex: 0, element: event.currentTarget }; }}
-                                                onChange={(event) => onUpdateBlock(index, updateArg(block, 0, event.target.value))}
+                                                onFocus={(event) => focusField(event, { blockIndex: index, argIndex: 0 })}
+                                                onBlur={() => setFieldFocused(false)}
+                                                onChange={(event) => { resizeTextarea(event.currentTarget); onUpdateBlock(index, updateArg(block, 0, event.target.value)); }}
                                                 placeholder="Saisissez le titre"
                                             />
                                         </label>
@@ -250,7 +276,7 @@ export default function BlockEditor({
                 <button type="button" className="latex-canvas-add" onClick={() => setSlashMenuIndex(blocks.length)}>＋ Ajouter un bloc</button>
                 {slashMenuIndex === blocks.length && <AddBlockMenu index={blocks.length} onInsert={onInsertBlock} onClose={() => setSlashMenuIndex(null)} />}
             </div>
-            <MathToolbar onInsert={insertToolbarText} />
+            <MathToolbar visible={fieldFocused} onInsert={insertToolbarText} />
         </div>
     );
 }

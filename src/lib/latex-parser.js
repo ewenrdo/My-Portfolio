@@ -18,7 +18,11 @@ const SINGLE_ARGUMENT_COMMANDS = new Set([
 ]);
 
 const DOUBLE_ARGUMENT_COMMANDS = new Set(['method', 'tip']);
-const KNOWN_ENVIRONMENTS = new Set(['itemize', 'enumerate', 'lstlisting']);
+const KNOWN_ENVIRONMENTS = new Set([
+    'itemize', 'enumerate', 'lstlisting',
+    'definition', 'proposition', 'theoreme', 'theorem', 'corollaire', 'lemme',
+    'remarque', 'remark', 'exemple', 'example', 'exercice', 'solution', 'preuve', 'proof',
+]);
 const LABELS = {
     docTitle: 'Titre du document',
     section: 'Section',
@@ -45,6 +49,16 @@ const LABELS = {
     itemize: 'Liste à puces',
     enumerate: 'Liste numérotée',
     lstlisting: 'Code',
+    proposition: 'Proposition',
+    theoreme: 'Théorème',
+    corollaire: 'Corollaire',
+    lemme: 'Lemme',
+    remarque: 'Remarque',
+    exemple: 'Exemple',
+    exercice: 'Exercice',
+    solution: 'Solution',
+    preuve: 'Preuve',
+    proof: 'Preuve',
 };
 
 function readGroup(source, start) {
@@ -184,7 +198,7 @@ function recognizedBlockAt(source, index) {
         }
     }
 
-    const envMatch = source.slice(index).match(/^\\begin\{(itemize|enumerate|lstlisting)\}/);
+    const envMatch = source.slice(index).match(/^\\begin\{(itemize|enumerate|lstlisting|definition|proposition|theoreme|theorem|corollaire|lemme|remarque|remark|exemple|example|exercice|solution|preuve|proof)\}/);
     if (envMatch) {
         const parsed = readEnvironment(source, index, envMatch[1]);
         if (parsed) {
@@ -201,6 +215,9 @@ function recognizedBlockAt(source, index) {
     if (!commandMatch) return null;
 
     const command = commandMatch[1];
+    if (command === 'newpage') {
+        return { type: 'pageBreak', command, args: [], end: index + commandMatch[0].length };
+    }
     const argumentCount = command === 'theorem'
         ? 4
         : SINGLE_ARGUMENT_COMMANDS.has(command)
@@ -223,38 +240,45 @@ function recognizedBlockAt(source, index) {
 export function parseLatex(source = '') {
     const blocks = [];
     let rawStart = 0;
+    let pendingWhitespace = '';
 
     for (let index = 0; index < source.length; index += 1) {
         if (source[index] !== '\\' || isCommented(source, index) || isEscaped(source, index)) continue;
         const parsed = recognizedBlockAt(source, index);
         if (!parsed) continue;
 
-        if (index > rawStart) {
+        const rawSource = source.slice(rawStart, index);
+        if (rawSource.trim()) {
             blocks.push({
                 type: 'raw',
                 label: 'LaTeX brut / texte',
                 args: [],
-                source: source.slice(rawStart, index),
+                source: rawSource,
             });
-        }
+        } else pendingWhitespace += rawSource;
         blocks.push({
             type: parsed.type,
             command: parsed.command,
             label: LABELS[parsed.type] || parsed.type,
             args: parsed.args,
             source: source.slice(index, parsed.end),
+            leading: pendingWhitespace,
         });
+        pendingWhitespace = '';
         index = parsed.end - 1;
         rawStart = parsed.end;
     }
 
-    if (rawStart < source.length || blocks.length === 0) {
+    const rawSource = source.slice(rawStart);
+    if (rawSource.trim()) {
         blocks.push({
             type: 'raw',
             label: 'LaTeX brut / texte',
             args: [],
-            source: source.slice(rawStart),
+            source: rawSource,
         });
+    } else if (blocks.length) {
+        blocks[blocks.length - 1].trailing = rawSource;
     }
     return blocks;
 }
@@ -293,14 +317,16 @@ export function serializeLatexDocument(document = {}) {
 
 export function serializeBlock(block) {
     if (!block || block.type === 'raw' || !block.command) return block?.source || '';
-    if (!block.changed && block.source) return block.source;
+    if (!block.changed && block.source) return `${block.leading || ''}${block.source}${block.trailing || ''}`;
+    const leading = block.leading || '';
+    const trailing = block.trailing || '';
     if (block.command === 'theorem') {
-        return `\\theorem{${block.args[0] || ''}}{${block.args[1] || ''}}{${block.args[2] || ''}}{${block.args[3] || ''}}`;
+        return `${leading}\\theorem{${block.args[0] || ''}}{${block.args[1] || ''}}{${block.args[2] || ''}}{${block.args[3] || ''}}${trailing}`;
     }
     if (KNOWN_ENVIRONMENTS.has(block.command)) {
-        return `\\begin{${block.command}}${block.args[0] || ''}\\end{${block.command}}`;
+        return `${leading}\\begin{${block.command}}${block.args[0] || ''}\\end{${block.command}}${trailing}`;
     }
-    return `\\${block.command}${(block.args || []).map((argument) => `{${argument}}`).join('')}`;
+    return `${leading}\\${block.command}${(block.args || []).map((argument) => `{${argument}}`).join('')}${trailing}`;
 }
 
 export function serializeLatex(blocks = []) {

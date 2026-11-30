@@ -14,9 +14,9 @@ const TOOLS = [
     { label: '\\frac', title: 'Fraction', before: '\\frac{}{}', after: '', placeholder: '', group: 'math' },
 ];
 
-export default function MathToolbar({ onInsert }) {
+export default function MathToolbar({ onInsert, visible }) {
     return (
-        <div className="latex-math-toolbar" role="toolbar" aria-label="Outils mathématiques et mise en forme">
+        <div className={`latex-math-toolbar ${visible ? 'is-visible' : ''}`} role="toolbar" aria-label="Outils mathématiques et mise en forme" aria-hidden={!visible}>
             <span className="latex-toolbar-label">Mise en forme</span>
             {TOOLS.map((tool) => (
                 <button

@@ -4,6 +4,7 @@ import {
     githubErrorResponse,
     githubRequest,
     isValidLatexPath,
+    isValidLatexStylePath,
 } from '../../../../lib/latex-github.js';
 import { hasEditorSession } from '../../../../lib/latex-auth.js';
 
@@ -11,8 +12,8 @@ export const runtime = 'nodejs';
 
 export async function GET(request) {
     const filePath = new URL(request.url).searchParams.get('path');
-    if (!isValidLatexPath(filePath)) {
-        return Response.json({ error: 'Chemin de fichier .tex invalide.' }, { status: 400 });
+    if (!isValidLatexPath(filePath) && !isValidLatexStylePath(filePath)) {
+        return Response.json({ error: 'Chemin de fichier LaTeX invalide.' }, { status: 400 });
     }
 
     try {
