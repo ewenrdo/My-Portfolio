@@ -316,7 +316,8 @@ export function serializeLatexDocument(document = {}) {
 }
 
 export function serializeBlock(block) {
-    if (!block || block.type === 'raw' || !block.command) return block?.source || '';
+    if (!block) return '';
+    if (block.type === 'raw' || !block.command) return `${block.leading || ''}${block.source || ''}${block.trailing || ''}`;
     if (!block.changed && block.source) return `${block.leading || ''}${block.source}${block.trailing || ''}`;
     const leading = block.leading || '';
     const trailing = block.trailing || '';

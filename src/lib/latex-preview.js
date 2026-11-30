@@ -74,6 +74,7 @@ export function extractKatexMacros(sources = []) {
             }
 
             let argumentCount = 0;
+            let hasOptionalDefault = false;
             if (source[cursor] === '[') {
                 const count = readGroup(source, cursor, '[', ']');
                 if (count && /^\d+$/.test(count.value.trim())) {
@@ -83,14 +84,18 @@ export function extractKatexMacros(sources = []) {
             }
             if (source[cursor] === '[') {
                 const optionalDefault = readGroup(source, cursor, '[', ']');
-                if (optionalDefault) cursor = skipWhitespace(source, optionalDefault.end);
+                if (optionalDefault) {
+                    hasOptionalDefault = true;
+                    cursor = skipWhitespace(source, optionalDefault.end);
+                }
             }
             const body = readGroup(source, cursor);
-            if (!body) continue;
+            if (!body || hasOptionalDefault) continue;
+            const definition = body.value.trim().replace(/^\$([\s\S]*)\$$/, '$1');
             if (command.startsWith('\\DeclareMathOperator')) {
-                macros[namedCommand.name] = `\\operatorname{${body.value}}`;
+                macros[namedCommand.name] = `\\operatorname{${definition}}`;
             } else {
-                macros[namedCommand.name] = body.value;
+                macros[namedCommand.name] = definition;
             }
             if (argumentCount > 9) delete macros[namedCommand.name];
         }
