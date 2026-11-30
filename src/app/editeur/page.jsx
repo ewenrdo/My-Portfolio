@@ -72,6 +72,10 @@ export default function Editeur() {
     const [isSaving, setIsSaving] = useState(false);
     const [isAuthenticated, setIsAuthenticated] = useState(false);
     const [authEnabled, setAuthEnabled] = useState(false);
+    const [authChecking, setAuthChecking] = useState(true);
+    const [loginPassword, setLoginPassword] = useState('');
+    const [loginError, setLoginError] = useState('');
+    const [isLoggingIn, setIsLoggingIn] = useState(false);
     const [publishOpen, setPublishOpen] = useState(false);
     const [sourceOpen, setSourceOpen] = useState(false);
     const [commitMessage, setCommitMessage] = useState('');
@@ -93,6 +97,11 @@ export default function Editeur() {
     }, [files]);
 
     useEffect(() => {
+        if (!isAuthenticated) {
+            setFiles([]);
+            setStyleFiles([]);
+            return undefined;
+        }
         let cancelled = false;
         fetch('/api/latex/tree')
             .then(async (response) => {
@@ -107,7 +116,7 @@ export default function Editeur() {
                 if (!cancelled) setError(loadError.message);
             });
         return () => { cancelled = true; };
-    }, []);
+    }, [isAuthenticated]);
 
     useEffect(() => {
         if (!selectedPath) {
@@ -190,13 +199,44 @@ export default function Editeur() {
                 if (!cancelled) {
                     setAuthEnabled(data.enabled);
                     setIsAuthenticated(data.authenticated);
+                    setAuthChecking(false);
                 }
             })
             .catch(() => {
-                if (!cancelled) setError('Impossible de vérifier la session de publication.');
+                if (!cancelled) {
+                    setLoginError('Impossible de vérifier la session. Réessayez.');
+                    setAuthChecking(false);
+                }
             });
         return () => { cancelled = true; };
     }, []);
+
+    useEffect(() => {
+        if (!isAuthenticated) return undefined;
+        let cancelled = false;
+        async function verifySession() {
+            try {
+                const response = await fetch('/api/latex/auth', { cache: 'no-store' });
+                const data = await response.json();
+                if (!cancelled && (!data.enabled || !data.authenticated)) {
+                    setIsAuthenticated(false);
+                    clearPrivateEditorState();
+                }
+            } catch {
+                if (!cancelled) {
+                    setIsAuthenticated(false);
+                    clearPrivateEditorState();
+                }
+            }
+        }
+        const interval = window.setInterval(verifySession, 60_000);
+        window.addEventListener('focus', verifySession);
+        return () => {
+            cancelled = true;
+            window.clearInterval(interval);
+            window.removeEventListener('focus', verifySession);
+        };
+    }, [isAuthenticated]);
 
     useEffect(() => {
         if (!toast) return undefined;
@@ -223,6 +263,39 @@ export default function Editeur() {
             setError(loadError.message);
         } finally {
             setIsLoading(false);
+        }
+
+        async function login(event) {
+            event.preventDefault();
+            setIsLoggingIn(true);
+            setLoginError('');
+            try {
+                const response = await fetch('/api/latex/auth', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ password: loginPassword }),
+                });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || 'Mot de passe incorrect.');
+                setLoginPassword('');
+                setIsAuthenticated(true);
+            } catch (loginFailure) {
+                setLoginError(loginFailure.message || 'Connexion impossible. Réessayez.');
+            } finally {
+                setIsLoggingIn(false);
+            }
+        }
+
+        function clearPrivateEditorState() {
+            setFiles([]);
+            setStyleFiles([]);
+            setSelectedPath('');
+            setDocument(EMPTY_DOCUMENT);
+            setPreviewSources([]);
+            setOriginalContent('');
+            setCurrentSha('');
+            setPublishOpen(false);
+            setSourceOpen(false);
         }
     }
 
@@ -368,9 +441,13 @@ export default function Editeur() {
     }
 
     async function logout() {
-        await fetch('/api/latex/auth', { method: 'DELETE' });
-        setIsAuthenticated(false);
-        setToast('Session de publication fermée.');
+        try {
+            await fetch('/api/latex/auth', { method: 'DELETE' });
+        } finally {
+            setIsAuthenticated(false);
+            clearPrivateEditorState();
+            setToast('Session de publication fermée.');
+        }
     }
 
     const publishPreview = document.blocks
@@ -379,6 +456,57 @@ export default function Editeur() {
         .slice(-8)
         .join('\n')
         .slice(-650);
+
+    if (authChecking) {
+        return (
+            <div className="latex-workspace">
+                <div className="latex-auth-gate">
+                    <div className="latex-auth-card" role="status">
+                        <span className="latex-brand-mark">∑</span>
+                        <span className="latex-modal-kicker">MATH TEX STUDIO</span>
+                        <p><i className="fas fa-circle-notch fa-spin" aria-hidden="true" /> Vérification de l’accès…</p>
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
+    if (!isAuthenticated) {
+        return (
+            <div className="latex-workspace">
+                <main className="latex-auth-gate">
+                    <form className="latex-auth-card" onSubmit={login}>
+                        <span className="latex-brand-mark" aria-hidden="true">∑</span>
+                        <span className="latex-modal-kicker">MATH TEX STUDIO</span>
+                        <h1>Accès à l’éditeur</h1>
+                        <p>Cette interface est réservée aux personnes autorisées. Entrez le mot de passe pour continuer.</p>
+                        {authEnabled ? (
+                            <>
+                                <label htmlFor="latex-access-password">Mot de passe</label>
+                                <input
+                                    id="latex-access-password"
+                                    type="password"
+                                    autoComplete="current-password"
+                                    value={loginPassword}
+                                    onChange={(event) => setLoginPassword(event.target.value)}
+                                    required
+                                    autoFocus
+                                />
+                                {loginError && <div className="latex-modal-error" role="alert">{loginError}</div>}
+                                <button type="submit" className="latex-publish-button" disabled={isLoggingIn || !loginPassword}>
+                                    {isLoggingIn ? 'Vérification…' : 'Se connecter'}
+                                </button>
+                            </>
+                        ) : (
+                            <div className="latex-modal-error" role="alert">
+                                L’accès n’est pas configuré. Ajoutez un secret `LATEX_EDITOR_PASSWORD` d’au moins 24 caractères dans les variables d’environnement du serveur.
+                            </div>
+                        )}
+                    </form>
+                </main>
+            </div>
+        );
+    }
 
     return (
         <div className={`latex-workspace ${sidebarOpen ? 'has-sidebar' : ''}`}>

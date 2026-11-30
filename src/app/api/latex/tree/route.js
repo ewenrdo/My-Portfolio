@@ -1,8 +1,16 @@
 import { getDefaultBranch, githubErrorResponse, githubRequest } from '../../../../lib/latex-github.js';
+import { hasEditorSession } from '../../../../lib/latex-auth.js';
 
 export const runtime = 'nodejs';
 
-export async function GET() {
+export async function GET(request) {
+    if (!hasEditorSession(request)) {
+        return Response.json({ error: 'Authentification requise pour accéder aux cours.' }, {
+            status: 401,
+            headers: { 'Cache-Control': 'no-store' },
+        });
+    }
+
     try {
         const { branch, response: branchResponse } = await getDefaultBranch();
         if (branchResponse) return githubErrorResponse(branchResponse.status);

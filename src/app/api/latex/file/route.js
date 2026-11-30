@@ -12,6 +12,13 @@ import { hasEditorSession } from '../../../../lib/latex-auth.js';
 export const runtime = 'nodejs';
 
 export async function GET(request) {
+    if (!hasEditorSession(request)) {
+        return Response.json({ error: 'Authentification requise pour accéder aux cours.' }, {
+            status: 401,
+            headers: { 'Cache-Control': 'no-store' },
+        });
+    }
+
     const filePath = new URL(request.url).searchParams.get('path');
     if (!isValidLatexPath(filePath) && !isValidLatexStylePath(filePath)) {
         return Response.json({ error: 'Chemin de fichier LaTeX invalide.' }, { status: 400 });

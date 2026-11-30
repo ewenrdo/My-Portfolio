@@ -1,4 +1,4 @@
-import { timingSafeEqual } from 'node:crypto';
+import { createHash, timingSafeEqual } from 'node:crypto';
 import {
     createEditorSession,
     editorSessionCookie,
@@ -35,9 +35,9 @@ export async function POST(request) {
         return Response.json({ error: 'Mot de passe invalide.' }, { status: 401 });
     }
 
-    const expected = Buffer.from(configuredPassword);
-    const received = Buffer.from(suppliedPassword);
-    if (expected.length !== received.length || !timingSafeEqual(expected, received)) {
+    const expected = createHash('sha256').update(configuredPassword).digest();
+    const received = createHash('sha256').update(suppliedPassword).digest();
+    if (!timingSafeEqual(expected, received)) {
         return Response.json({ error: 'Mot de passe incorrect.' }, { status: 401 });
     }
 
