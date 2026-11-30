@@ -155,7 +155,6 @@ export default function BlockEditor({
                             <div className="latex-block-side-actions">
                                 <BlockActionMenu
                                     index={index}
-                                    onMove={onMoveBlock}
                                     onDuplicate={onDuplicateBlock}
                                     onTransform={onTransformBlock}
                                     onDelete={onDeleteBlock}

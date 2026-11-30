@@ -75,8 +75,10 @@ export default function Editeur() {
 
     useEffect(() => {
         function adaptWorkspace() {
-            if (window.innerWidth <= 760) {
+            if (window.innerWidth <= 1100) {
                 setSidebarOpen(false);
+            }
+            if (window.innerWidth <= 760) {
                 setView((current) => current === 'split' ? 'editor' : current);
             }
         }
@@ -121,7 +123,7 @@ export default function Editeur() {
             setCurrentSha(data.sha);
             setOriginalContent(data.content);
             setDocument(parseLatexDocument(data.content));
-            setSidebarOpen(false);
+            if (window.innerWidth <= 1100) setSidebarOpen(false);
         } catch (loadError) {
             setError(loadError.message);
         } finally {
@@ -135,7 +137,7 @@ export default function Editeur() {
         setCurrentSha('');
         setOriginalContent('');
         setDocument(EMPTY_DOCUMENT);
-        setSidebarOpen(false);
+        if (window.innerWidth <= 1100) setSidebarOpen(false);
         setView('split');
         setError('');
         setToast('Nouveau document prêt à être publié.');

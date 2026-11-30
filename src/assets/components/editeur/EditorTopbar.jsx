@@ -60,7 +60,7 @@ export default function EditorTopbar({
             <div className="latex-topbar-actions">
                 <div className="latex-view-switch" role="group" aria-label="Vue de l’éditeur">
                     <ViewButton value="editor" current={view} onChange={onViewChange} className="latex-view-mobile">Éditeur</ViewButton>
-                    <ViewButton value="split" current={view} onChange={onViewChange} className="latex-view-split">Split</ViewButton>
+                    <ViewButton value="split" current={view} onChange={onViewChange} className="latex-view-split" title="Éditeur + aperçu">Split</ViewButton>
                     <ViewButton value="preview" current={view} onChange={onViewChange} className="latex-view-mobile">Aperçu</ViewButton>
                 </div>
                 <button type="button" className="latex-source-button" onClick={onShowSource} disabled={!path}>
