@@ -74,6 +74,7 @@ function FolderContents({ node, depth, selectedPath, onSelect, expanded, onToggl
 function NewFileModal({ folders, onClose, onCreate }) {
     const [parent, setParent] = useState('');
     const [name, setName] = useState('');
+    const invalidName = /[/\\]/.test(name.trim());
     const parentOptions = [...folders].sort((a, b) => a.localeCompare(b));
     return (
         <div className="latex-modal-backdrop" role="presentation" onMouseDown={(event) => {
@@ -81,7 +82,7 @@ function NewFileModal({ folders, onClose, onCreate }) {
         }}>
             <form className="latex-new-file-modal" role="dialog" aria-modal="true" aria-labelledby="latex-new-file-title" onSubmit={(event) => {
                 event.preventDefault();
-                if (parent && name.trim()) onCreate(`${parent}/${name.trim().replace(/\.tex$/i, '')}.tex`);
+                if (parent && name.trim() && !invalidName) onCreate(`${parent}/${name.trim().replace(/\.tex$/i, '')}.tex`);
             }}>
                 <button type="button" className="latex-modal-close" aria-label="Fermer" onClick={onClose}>×</button>
                 <span className="latex-modal-kicker">Nouveau document</span>
@@ -93,10 +94,11 @@ function NewFileModal({ folders, onClose, onCreate }) {
                 </select>
                 <label htmlFor="latex-new-name">Nom du fichier</label>
                 <div className="latex-new-name-field">
-                    <input id="latex-new-name" value={name} onChange={(event) => setName(event.target.value)} placeholder="chapitre-1.tex" required autoFocus />
+                    <input id="latex-new-name" value={name} onChange={(event) => setName(event.target.value)} placeholder="chapitre-1.tex" required autoFocus aria-invalid={invalidName} />
                     <span>.tex</span>
                 </div>
-                <button type="submit" className="latex-publish-button" disabled={!parent || !name.trim()}>Créer le document</button>
+                {invalidName && <small className="latex-modal-error">Le nom doit rester dans le dossier sélectionné.</small>}
+                <button type="submit" className="latex-publish-button" disabled={!parent || !name.trim() || invalidName}>Créer le document</button>
             </form>
         </div>
     );

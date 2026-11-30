@@ -132,6 +132,15 @@ export default function Editeur() {
     }
 
     function openNewFile(filePath) {
+        const parent = filePath.split('/').slice(0, -1).join('/');
+        if (!folders.has(parent) || !filePath.toLowerCase().endsWith('.tex')) {
+            setError('Choisissez un dossier existant et un nom de fichier .tex valide.');
+            return;
+        }
+        if (files.some((file) => file.path === filePath)) {
+            setError('Ce fichier existe déjà dans le dépôt.');
+            return;
+        }
         if (dirty && !window.confirm('Les modifications non publiées seront perdues. Créer un nouveau fichier ?')) return;
         setSelectedPath(filePath);
         setCurrentSha('');
