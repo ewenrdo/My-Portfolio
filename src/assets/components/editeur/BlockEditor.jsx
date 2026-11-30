@@ -35,7 +35,7 @@ const TITLES = {
 };
 
 function contentArgumentIndex(block) {
-    if (block.type === 'theorem') return 3;
+    if (block.type === 'theorem') return block.args?.length === 1 ? 0 : 3;
     if (['method', 'tip'].includes(block.type)) return 1;
     return 0;
 }
@@ -57,6 +57,7 @@ function blockHeading(block) {
     if (block.type === 'disclaimer') return 'ATTENTION :';
     if (block.type === 'tip') return `Astuce${block.args?.[0] ? ` — ${block.args[0]}` : ''}`;
     if (block.type === 'theorem') {
+        if (block.args?.length === 1) return 'Théorème';
         const admitted = block.args?.[2] === 'true'
             ? (block.args[0] === 'Propriété' ? <em> (admise)</em> : <em> (admis)</em>)
             : '';
@@ -244,7 +245,7 @@ export default function BlockEditor({
                                     <span className="latex-block-type">{blockHeading(block)}</span>
                                 </header>
                                 <div className="latex-block-fields">
-                                    {block.type === 'theorem' && (
+                                    {block.type === 'theorem' && block.args?.length !== 1 && (
                                         <div className="latex-block-meta">
                                             <label>
                                                 <span>Type</span>

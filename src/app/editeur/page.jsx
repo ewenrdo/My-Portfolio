@@ -436,7 +436,14 @@ export default function Editeur() {
                                 onTransformBlock={transformBlock}
                                 onDeleteBlock={deleteBlock}
                             />
-                            <LivePreview blocks={document.blocks} view={view} sources={[content, ...previewSources.slice(1)]} path={selectedPath} title={document.metadata?.title || ''} />
+                            <LivePreview
+                                blocks={document.blocks}
+                                view={view}
+                                sources={[content, ...previewSources.slice(1)]}
+                                path={selectedPath}
+                                title={document.metadata?.title || ''}
+                                credits={document.metadata?.credits || ''}
+                            />
                         </div>
                     )}
                 </main>

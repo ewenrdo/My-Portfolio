@@ -195,6 +195,34 @@ function isEscaped(source, index) {
     return slashes % 2 === 1;
 }
 
+function findMathRegionEnd(source, start) {
+    let opening = '';
+    let closing = '';
+    if (source.startsWith('$$', start)) {
+        opening = '$$';
+        closing = '$$';
+    } else if (source.startsWith('\\[', start)) {
+        opening = '\\[';
+        closing = '\\]';
+    } else if (source.startsWith('\\(', start)) {
+        opening = '\\(';
+        closing = '\\)';
+    } else if (source[start] === '$') {
+        opening = '$';
+        closing = '$';
+    }
+    if (!opening) return -1;
+
+    let cursor = start + opening.length;
+    while (cursor < source.length) {
+        const end = source.indexOf(closing, cursor);
+        if (end < 0) return source.length;
+        if (closing[0] !== '$' || !isEscaped(source, end)) return end + closing.length;
+        cursor = end + closing.length;
+    }
+    return source.length;
+}
+
 function findNextSection(source, start) {
     const expression = /\\section\*?\s*\{/g;
     expression.lastIndex = start;
@@ -334,7 +362,16 @@ export function parseLatex(source = '') {
     let pendingWhitespace = '';
 
     for (let index = 0; index < source.length; index += 1) {
-        if (source[index] !== '\\' || isCommented(source, index) || isEscaped(source, index)) continue;
+        if (isCommented(source, index) || isEscaped(source, index)) continue;
+        if (source[index] === '$') {
+            index = findMathRegionEnd(source, index) - 1;
+            continue;
+        }
+        if (source[index] !== '\\') continue;
+        if (source.startsWith('\\(', index) || source.startsWith('\\[', index)) {
+            index = findMathRegionEnd(source, index) - 1;
+            continue;
+        }
         const parsed = recognizedBlockAt(source, index);
         if (!parsed) continue;
 

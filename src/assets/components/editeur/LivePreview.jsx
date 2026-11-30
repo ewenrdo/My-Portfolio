@@ -20,6 +20,31 @@ function readGroup(source, start) {
     return null;
 }
 
+function expandFunctionSetCalls(source) {
+    let result = '';
+    let cursor = 0;
+    const command = /\\functionSets\b/g;
+    let match;
+    while ((match = command.exec(source)) !== null) {
+        const whitespace = source.slice(match.index + match[0].length).match(/^\s*/)?.[0] || '';
+        const firstStart = match.index + match[0].length + whitespace.length;
+        const first = readGroup(source, firstStart);
+        const between = first ? source.slice(first.end).match(/^\s*/)?.[0] || '' : '';
+        const second = first ? readGroup(source, first.end + between.length) : null;
+        if (!first || !second) continue;
+        const afterSecond = second.end + (source.slice(second.end).match(/^\s*/)?.[0].length || 0);
+        const third = readGroup(source, afterSecond);
+        const end = third ? third.end : second.end;
+        const expanded = third
+            ? `{${first.value}} : {${second.value}} \\longrightarrow {${third.value}}`
+            : `{${first.value}} : {${second.value}}`;
+        result += source.slice(cursor, match.index) + expanded;
+        cursor = end;
+        command.lastIndex = end;
+    }
+    return result ? result + source.slice(cursor) : source;
+}
+
 function findClosingMath(source, start, closing) {
     let cursor = start;
     while (cursor < source.length) {
@@ -79,7 +104,9 @@ function safeHref(value) {
 }
 
 function renderMath(source, displayMode, macros, key) {
-    const normalized = source.replace(/\\begin\{align\*?\}/g, '\\begin{aligned}').replace(/\\end\{align\*?\}/g, '\\end{aligned}');
+    const normalized = expandFunctionSetCalls(source)
+        .replace(/\\begin\{align\*?\}/g, '\\begin{aligned}')
+        .replace(/\\end\{align\*?\}/g, '\\end{aligned}');
     return (
         <span
             className={displayMode ? 'latex-preview-display-math' : ''}
@@ -334,7 +361,7 @@ function PreviewBlock({ block, sectionCount, subsectionCount, macros }) {
     );
 }
 
-export default function LivePreview({ blocks, view, sources = [], path = '', title = '' }) {
+export default function LivePreview({ blocks, view, sources = [], path = '', title = '', credits = '' }) {
     let sectionCount = 0;
     let subsectionCount = 0;
     const macros = extractKatexMacros(sources);
@@ -361,7 +388,12 @@ export default function LivePreview({ blocks, view, sources = [], path = '', tit
                         if (block.type === 'subsection' && !block.starred) subsectionCount += 1;
                         return <PreviewBlock key={`${index}-${block.type}`} block={block} sectionCount={sectionCount} subsectionCount={subsectionCount || 1} macros={macros} />;
                     })}
-                    {!blocks.some((block) => block.type === 'raw') && null}
+                    {credits.trim() && (
+                        <aside className="latex-paper-credits">
+                            <strong>Crédits &amp; Licence</strong>
+                            <div>{renderLatexText(credits, macros)}</div>
+                        </aside>
+                    )}
                     <footer className="latex-paper-footer">
                         <span className="latex-paper-footer-author">{metadata.author}</span>
                         {license && <span className="latex-paper-license"><span aria-hidden="true">CC</span>{license}</span>}
