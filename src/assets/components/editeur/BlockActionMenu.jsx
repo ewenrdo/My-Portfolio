@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 const TRANSFORM_OPTIONS = [
     ['section', 'Section'],
@@ -17,6 +17,9 @@ export default function BlockActionMenu({ index, onMove, onDuplicate, onTransfor
     const [open, setOpen] = useState(false);
     const [showTransforms, setShowTransforms] = useState(false);
     const menuRef = useRef(null);
+    const buttonRef = useRef(null);
+    const popupRef = useRef(null);
+    const [position, setPosition] = useState(null);
 
     useEffect(() => {
         function closeMenu(event) {
@@ -29,9 +32,32 @@ export default function BlockActionMenu({ index, onMove, onDuplicate, onTransfor
         return () => document.removeEventListener('mousedown', closeMenu);
     }, []);
 
+    useLayoutEffect(() => {
+        if (!open) return undefined;
+        function placeMenu() {
+            const button = buttonRef.current?.getBoundingClientRect();
+            const popup = popupRef.current?.getBoundingClientRect();
+            if (!button || !popup) return;
+            const openAbove = window.innerHeight - button.bottom < popup.height + 8 && button.top > popup.height + 8;
+            setPosition({
+                position: 'fixed',
+                top: Math.max(8, Math.min(window.innerHeight - popup.height - 8, openAbove ? button.top - popup.height - 8 : button.bottom + 8)),
+                left: Math.max(8, Math.min(window.innerWidth - popup.width - 8, button.left)),
+            });
+        }
+        placeMenu();
+        window.addEventListener('resize', placeMenu);
+        window.addEventListener('scroll', placeMenu, true);
+        return () => {
+            window.removeEventListener('resize', placeMenu);
+            window.removeEventListener('scroll', placeMenu, true);
+        };
+    }, [open, showTransforms]);
+
     return (
         <div className="latex-block-menu-wrap" ref={menuRef}>
             <button
+                ref={buttonRef}
                 type="button"
                 className="latex-block-grip"
                 draggable
@@ -48,7 +74,7 @@ export default function BlockActionMenu({ index, onMove, onDuplicate, onTransfor
                 <i className="fas fa-grip-vertical" aria-hidden="true" />
             </button>
             {open && (
-                <div className="latex-block-menu" role="menu">
+                <div className="latex-block-menu" role="menu" ref={popupRef} style={position || undefined}>
                     <button type="button" role="menuitem" onClick={() => { onInsert(index + 1); setOpen(false); }}>＋ Ajouter un bloc en dessous</button>
                     <button type="button" role="menuitem" onClick={() => { onMove(index, -1); setOpen(false); }}>↑ Monter</button>
                     <button type="button" role="menuitem" onClick={() => { onMove(index, 1); setOpen(false); }}>↓ Descendre</button>

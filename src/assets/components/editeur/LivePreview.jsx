@@ -3,6 +3,7 @@
 import React from 'react';
 import katex from 'katex';
 import { extractKatexMacros, extractPreviewMetadata } from '../../../lib/latex-preview';
+import { stripLatexComments } from '../../../lib/latex-parser';
 
 function readGroup(source, start) {
     if (source[start] !== '{') return null;
@@ -32,12 +33,8 @@ function expandFunctionSetCalls(source) {
         const between = first ? source.slice(first.end).match(/^\s*/)?.[0] || '' : '';
         const second = first ? readGroup(source, first.end + between.length) : null;
         if (!first || !second) continue;
-        const afterSecond = second.end + (source.slice(second.end).match(/^\s*/)?.[0].length || 0);
-        const third = readGroup(source, afterSecond);
-        const end = third ? third.end : second.end;
-        const expanded = third
-            ? `{${first.value}} : {${second.value}} \\longrightarrow {${third.value}}`
-            : `{${first.value}} : {${second.value}}`;
+        const end = second.end;
+        const expanded = `{${first.value}} : {${second.value}}`;
         result += source.slice(cursor, match.index) + expanded;
         cursor = end;
         command.lastIndex = end;
@@ -123,6 +120,7 @@ function renderMath(source, displayMode, macros, key) {
 }
 
 function renderLatexText(text = '', macros = {}) {
+    text = stripLatexComments(text);
     const parts = [];
     let plain = '';
     let index = 0;
@@ -207,6 +205,28 @@ function renderLatexText(text = '', macros = {}) {
             parts.push(<span className="latex-paper-cc-badge" key={`cc-${index}`}>CC BY-NC-SA 4.0</span>);
             index += '\\ccbyncsa'.length;
             continue;
+        }
+        const functionCommand = remaining.match(/^\\(function|functionSets|functionsSet)\b/);
+        if (functionCommand) {
+            let cursor = index + functionCommand[0].length;
+            const argumentsList = [];
+            const argumentCount = functionCommand[1] === 'function' ? 3 : 2;
+            for (let argIndex = 0; argIndex < argumentCount; argIndex += 1) {
+                const whitespace = text.slice(cursor).match(/^\s*/)?.[0] || '';
+                cursor += whitespace.length;
+                const group = readGroup(text, cursor);
+                if (!group) break;
+                argumentsList.push(group.value);
+                cursor = group.end;
+            }
+            if (argumentsList.length === argumentCount) {
+                flush();
+                const name = functionCommand[1] === 'functionsSet' ? 'functionSets' : functionCommand[1];
+                const command = `\\${name}${argumentsList.map((argument) => `{${argument}}`).join('')}`;
+                parts.push(renderMath(command, false, macros, `function-${index}`));
+                index = cursor;
+                continue;
+            }
         }
         const linkCommand = remaining.match(/^\\(url|href)\s*\{/);
         if (linkCommand) {
@@ -361,7 +381,7 @@ function PreviewBlock({ block, sectionCount, subsectionCount, macros }) {
     );
 }
 
-export default function LivePreview({ blocks, view, sources = [], path = '', title = '', credits = '' }) {
+export default function LivePreview({ blocks, view, sources = [], path = '', title = '', credits = '', licenseUrl = '' }) {
     let sectionCount = 0;
     let subsectionCount = 0;
     const macros = extractKatexMacros(sources);
@@ -392,6 +412,7 @@ export default function LivePreview({ blocks, view, sources = [], path = '', tit
                         <aside className="latex-paper-credits">
                             <strong>Crédits &amp; Licence</strong>
                             <div>{renderLatexText(credits, macros)}</div>
+                            {licenseUrl && <a href={safeHref(licenseUrl) || undefined} target="_blank" rel="noopener noreferrer">{licenseUrl}</a>}
                         </aside>
                     )}
                     <footer className="latex-paper-footer">

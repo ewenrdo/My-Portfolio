@@ -87,6 +87,31 @@ function readGroup(source, start) {
     return null;
 }
 
+export function stripLatexComments(source = '') {
+    let result = '';
+    let inComment = false;
+    for (let index = 0; index < source.length; index += 1) {
+        const character = source[index];
+        if (inComment) {
+            if (character === '\n') {
+                inComment = false;
+                result += character;
+            }
+            continue;
+        }
+        if (character === '%') {
+            let slashes = 0;
+            for (let cursor = index - 1; cursor >= 0 && source[cursor] === '\\'; cursor -= 1) slashes += 1;
+            if (slashes % 2 === 0) {
+                inComment = true;
+                continue;
+            }
+        }
+        result += character;
+    }
+    return result;
+}
+
 function skipWhitespaceAndComments(source, start) {
     let cursor = start;
     while (cursor < source.length) {
@@ -251,6 +276,30 @@ function findTitle(source) {
     return null;
 }
 
+function extractCreditsFields(source) {
+    let text = source;
+    let licenseUrl = '';
+    const urlCommand = /\\url\s*\{/g;
+    let match;
+    while ((match = urlCommand.exec(text)) !== null) {
+        const groupStart = text.indexOf('{', match.index);
+        const group = readGroup(text, groupStart);
+        if (!group) continue;
+        licenseUrl = group.value;
+        text = `${text.slice(0, match.index)}${text.slice(group.end)}`;
+        break;
+    }
+    text = text.replace(/\\ccbyncsa\b/g, '');
+    return { credits: stripLatexComments(text).trim(), licenseUrl };
+}
+
+function isCommentStart(source, index) {
+    if (source[index] !== '%') return false;
+    let slashes = 0;
+    for (let cursor = index - 1; cursor >= 0 && source[cursor] === '\\'; cursor -= 1) slashes += 1;
+    return slashes % 2 === 0;
+}
+
 function recognizedBlockAt(source, index) {
     const beginMatch = source.slice(index).match(/^\\begin\{([^}]+)\}/);
     if (beginMatch && beginMatch[1] !== 'document') {
@@ -363,6 +412,28 @@ export function parseLatex(source = '') {
 
     for (let index = 0; index < source.length; index += 1) {
         if (isCommented(source, index) || isEscaped(source, index)) continue;
+        if (isCommentStart(source, index)) {
+            const newline = source.indexOf('\n', index);
+            const commentEnd = newline < 0 ? source.length : newline + 1;
+            const rawSource = source.slice(rawStart, index);
+            if (rawSource.trim()) {
+                blocks.push({ type: 'raw', label: 'LaTeX brut / texte', args: [], source: rawSource });
+                pendingWhitespace = '';
+            } else {
+                pendingWhitespace += rawSource;
+            }
+            blocks.push({
+                type: 'comment',
+                label: 'Commentaire',
+                args: [],
+                source: source.slice(index, commentEnd),
+                leading: pendingWhitespace,
+            });
+            pendingWhitespace = '';
+            index = commentEnd - 1;
+            rawStart = commentEnd;
+            continue;
+        }
         if (source[index] === '$') {
             index = findMathRegionEnd(source, index) - 1;
             continue;
@@ -447,15 +518,15 @@ function splitDocumentMetadata(preamble, parsedBlocks, suffix) {
     const metadata = { title: '', titleOriginal: '', credits: '', creditsOriginal: '', items: [] };
     const preambleTitle = findTitle(preamble);
     if (preambleTitle) {
-        metadata.title = preambleTitle.value;
-        metadata.titleOriginal = preambleTitle.value;
+        metadata.title = stripLatexComments(preambleTitle.value);
+        metadata.titleOriginal = metadata.title;
         metadata.items.push({
             kind: 'title',
             location: 'preamble',
             editable: true,
             command: preambleTitle.command,
             source: preambleTitle.source,
-            originalValue: preambleTitle.value,
+            originalValue: metadata.title,
             before: 0,
         });
     }
@@ -466,7 +537,7 @@ function splitDocumentMetadata(preamble, parsedBlocks, suffix) {
             if (block.type === 'title') {
                 const editable = !preambleTitle && !metadata.items.some((item) => item.kind === 'title' && item.editable);
                 if (editable) {
-                    metadata.title = block.args?.[0] || '';
+                    metadata.title = stripLatexComments(block.args?.[0] || '');
                     metadata.titleOriginal = metadata.title;
                 }
                 metadata.items.push({
@@ -475,7 +546,7 @@ function splitDocumentMetadata(preamble, parsedBlocks, suffix) {
                     editable,
                     command: block.command,
                     source,
-                    originalValue: block.args?.[0] || '',
+                    originalValue: metadata.title,
                     before: blocks.length,
                 });
             } else if (block.type === 'tableofcontents') {
@@ -486,9 +557,12 @@ function splitDocumentMetadata(preamble, parsedBlocks, suffix) {
                 const value = block.args?.[0] || '';
                 const leadingContent = value.match(/^\s*/)?.[0] || '';
                 const trailingContent = value.match(/\s*$/)?.[0] || '';
-                if (!metadata.creditsOriginal) {
-                    metadata.credits = value.trim();
-                    metadata.creditsOriginal = value.trim();
+                const extracted = extractCreditsFields(value);
+                if (!metadata.items.some((item) => item.kind === 'credits')) {
+                    metadata.credits = extracted.credits;
+                    metadata.creditsOriginal = extracted.credits;
+                    metadata.licenseUrl = extracted.licenseUrl;
+                    metadata.licenseUrlOriginal = extracted.licenseUrl;
                 }
                 metadata.items.push({
                     kind: 'credits',
@@ -496,7 +570,8 @@ function splitDocumentMetadata(preamble, parsedBlocks, suffix) {
                     prefix,
                     leadingContent,
                     trailingContent,
-                    originalValue: value.trim(),
+                    originalValue: extracted.credits,
+                    originalLicenseUrl: extracted.licenseUrl,
                     before: blocks.length,
                 });
             }
@@ -548,15 +623,17 @@ export function serializeLatexDocument(document = {}) {
             } else if (item.kind === 'tableofcontents') {
                 body += item.source;
             } else if (item.kind === 'credits') {
-                body += metadata.credits === item.originalValue && item.source
+                body += metadata.credits === item.originalValue
+                    && (metadata.licenseUrl || '') === (item.originalLicenseUrl || '')
+                    && item.source
                     ? item.source
-                    : `${item.prefix || '\\section*{Crédits}'}${item.leadingContent || '\n'}${metadata.credits || ''}${item.trailingContent || '\n'}`;
+                    : `${item.prefix || '\\section*{Crédits}'}${item.leadingContent || '\n'}${metadata.credits || ''}${metadata.licenseUrl ? `\n\\ccbyncsa\n\\url{${metadata.licenseUrl}}` : ''}${item.trailingContent || '\n'}`;
             }
         });
         if (index < blocks.length) body += serializeBlock(blocks[index]);
     }
-    if (!(metadata.items || []).some((item) => item.kind === 'credits') && metadata.credits?.trim()) {
-        body += `\\section*{Crédits}\n${metadata.credits}\n`;
+    if (!(metadata.items || []).some((item) => item.kind === 'credits') && (metadata.credits?.trim() || metadata.licenseUrl?.trim())) {
+        body += `\\section*{Crédits}\n${metadata.credits || ''}${metadata.licenseUrl ? `\n\\ccbyncsa\n\\url{${metadata.licenseUrl}}` : ''}\n`;
     }
     return `${preamble}${body}${document.suffix || ''}`;
 }

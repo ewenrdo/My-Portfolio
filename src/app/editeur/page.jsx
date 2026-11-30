@@ -406,8 +406,18 @@ export default function Editeur() {
                     onShowSource={() => setSourceOpen(true)}
                     isAuthenticated={isAuthenticated}
                     onLogout={logout}
-                    credits={document.metadata?.credits || ''}
-                    onCreditsChange={(value) => updateDocumentMetadata('credits', value)}
+                    credits={{
+                        credits: document.metadata?.credits || '',
+                        licenseUrl: document.metadata?.licenseUrl || '',
+                    }}
+                    onCreditsChange={(value) => setDocument((current) => ({
+                        ...current,
+                        metadata: {
+                            ...(current.metadata || {}),
+                            credits: value.credits,
+                            licenseUrl: value.licenseUrl,
+                        },
+                    }))}
                 />
                 <main className={`latex-workspace-content view-${view}`} aria-label="Espace de rédaction">
                     {error && <div className="latex-workspace-error" role="alert">{error}<button type="button" onClick={() => setError('')}>×</button></div>}
@@ -443,6 +453,7 @@ export default function Editeur() {
                                 path={selectedPath}
                                 title={document.metadata?.title || ''}
                                 credits={document.metadata?.credits || ''}
+                                licenseUrl={document.metadata?.licenseUrl || ''}
                             />
                         </div>
                     )}

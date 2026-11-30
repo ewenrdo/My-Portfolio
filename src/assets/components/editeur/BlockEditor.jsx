@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import BlockActionMenu from './BlockActionMenu';
 import MathToolbar from './MathToolbar';
 import { BLOCK_CATEGORIES } from '../../../lib/latex-blocks';
+import { stripLatexComments } from '../../../lib/latex-parser';
 
 const TITLES = {
     docTitle: 'Titre du cours',
@@ -68,9 +69,35 @@ function blockHeading(block) {
     return TITLES[block.type] || block.label || 'Paragraphe';
 }
 
-function AddBlockMenu({ index, onInsert, onClose }) {
+function AddBlockMenu({ index, onInsert, onClose, anchorRef }) {
+    const menuRef = useRef(null);
+    const [position, setPosition] = useState(null);
+    useLayoutEffect(() => {
+        function placeMenu() {
+            const menu = menuRef.current;
+            if (!menu) return;
+            const anchor = anchorRef?.current || menu.parentElement;
+            const rect = anchor?.getBoundingClientRect();
+            if (!rect) return;
+            const bounds = menu.getBoundingClientRect();
+            const gap = 8;
+            const openAbove = window.innerHeight - rect.bottom < bounds.height + gap && rect.top > bounds.height + gap;
+            setPosition({
+                position: 'fixed',
+                top: Math.max(8, Math.min(window.innerHeight - bounds.height - 8, openAbove ? rect.top - bounds.height - gap : rect.bottom + gap)),
+                left: Math.max(8, Math.min(window.innerWidth - bounds.width - 8, rect.left)),
+            });
+        }
+        placeMenu();
+        window.addEventListener('resize', placeMenu);
+        window.addEventListener('scroll', placeMenu, true);
+        return () => {
+            window.removeEventListener('resize', placeMenu);
+            window.removeEventListener('scroll', placeMenu, true);
+        };
+    }, [anchorRef]);
     return (
-        <div className="latex-slash-menu" role="dialog" aria-label="Ajouter un bloc">
+        <div className="latex-slash-menu" role="dialog" aria-label="Ajouter un bloc" ref={menuRef} style={position || undefined}>
             {BLOCK_CATEGORIES.map((category) => (
                 <div className="latex-slash-category" key={category.label}>
                     <span>{category.label}</span>
@@ -110,6 +137,10 @@ export default function BlockEditor({
     const [fieldFocused, setFieldFocused] = useState(false);
     const [matrixConfig, setMatrixConfig] = useState(null);
     const activeField = useRef(null);
+    const topAddAnchor = useRef(null);
+    const canvasAddAnchor = useRef(null);
+    const inlineMenuAnchor = useRef(null);
+    inlineMenuAnchor.current = activeField.current?.element || null;
 
     function resizeTextarea(element) {
         if (!element) return;
@@ -199,15 +230,20 @@ export default function BlockEditor({
                         <input value={title} onChange={(event) => onTitleChange?.(event.target.value)} placeholder="Sans titre" />
                     </label>
                 </div>
-                <button type="button" className="latex-add-block-button" onClick={() => setSlashMenuIndex(slashMenuIndex === -1 ? null : -1)}>＋ Ajouter</button>
+                <button ref={topAddAnchor} type="button" className="latex-add-block-button" onClick={() => setSlashMenuIndex(slashMenuIndex === -1 ? null : -1)}>＋ Ajouter</button>
             </div>
-            {slashMenuIndex === -1 && <AddBlockMenu index={blocks.length} onInsert={insertMenuBlock} onClose={() => setSlashMenuIndex(null)} />}
+            {slashMenuIndex === -1 && <AddBlockMenu index={blocks.length} anchorRef={topAddAnchor} onInsert={insertMenuBlock} onClose={() => setSlashMenuIndex(null)} />}
 
             <div className="latex-block-canvas">
                 {blocks.map((block, index) => {
+                    if (block.type === 'comment') return null;
                     const contentIndex = contentArgumentIndex(block);
                     const isRaw = block.type === 'raw';
-                    const value = isRaw ? block.source : block.args?.[contentIndex] || '';
+                    const value = isRaw
+                        ? stripLatexComments(block.source)
+                        : block.type === 'lstlisting'
+                            ? block.args?.[contentIndex] || ''
+                            : stripLatexComments(block.args?.[contentIndex] || '');
                     if (block.type === 'pageBreak') {
                         return (
                             <div className="latex-page-break" key={`${index}-page-break`}>
@@ -256,7 +292,7 @@ export default function BlockEditor({
                                             </label>
                                             <label>
                                                 <span>Titre</span>
-                                                <textarea rows={1} ref={resizeTextarea} value={block.args?.[1] || ''} onFocus={(event) => focusField(event, { blockIndex: index, argIndex: 1 })} onBlur={() => setFieldFocused(false)} onChange={(event) => { resizeTextarea(event.currentTarget); onUpdateBlock(index, updateArg(block, 1, event.target.value)); }} placeholder="Titre du résultat" />
+                                                <textarea rows={1} ref={resizeTextarea} value={stripLatexComments(block.args?.[1] || '')} onFocus={(event) => focusField(event, { blockIndex: index, argIndex: 1 })} onBlur={() => setFieldFocused(false)} onChange={(event) => { resizeTextarea(event.currentTarget); onUpdateBlock(index, updateArg(block, 1, event.target.value)); }} placeholder="Titre du résultat" />
                                             </label>
                                             <label className="latex-admitted-switch">
                                                 <input type="checkbox" checked={block.args?.[2] === 'true'} onChange={(event) => onUpdateBlock(index, updateArg(block, 2, String(event.target.checked)))} />
@@ -267,7 +303,7 @@ export default function BlockEditor({
                                     {['method', 'tip'].includes(block.type) && (
                                         <label className="latex-block-title-input">
                                             <span>Titre</span>
-                                            <textarea rows={1} ref={resizeTextarea} value={block.args?.[0] || ''} onFocus={(event) => focusField(event, { blockIndex: index, argIndex: 0 })} onBlur={() => setFieldFocused(false)} onChange={(event) => { resizeTextarea(event.currentTarget); onUpdateBlock(index, updateArg(block, 0, event.target.value)); }} placeholder="Titre du bloc" />
+                                            <textarea rows={1} ref={resizeTextarea} value={stripLatexComments(block.args?.[0] || '')} onFocus={(event) => focusField(event, { blockIndex: index, argIndex: 0 })} onBlur={() => setFieldFocused(false)} onChange={(event) => { resizeTextarea(event.currentTarget); onUpdateBlock(index, updateArg(block, 0, event.target.value)); }} placeholder="Titre du bloc" />
                                         </label>
                                     )}
                                     {block.type === 'carreaux' && (
@@ -307,7 +343,7 @@ export default function BlockEditor({
                                             <textarea
                                                 rows={1}
                                                 ref={resizeTextarea}
-                                                value={block.args?.[0] || ''}
+                                                value={stripLatexComments(block.args?.[0] || '')}
                                                 onFocus={(event) => focusField(event, { blockIndex: index, argIndex: 0 })}
                                                 onBlur={() => setFieldFocused(false)}
                                                 onChange={(event) => { resizeTextarea(event.currentTarget); onUpdateBlock(index, updateArg(block, 0, event.target.value)); }}
@@ -322,15 +358,15 @@ export default function BlockEditor({
                                     )}
                                 </div>
                                 {slashMenuIndex === index && (
-                                    <AddBlockMenu index={index + 1} onInsert={insertMenuBlock} onClose={() => setSlashMenuIndex(null)} />
+                                    <AddBlockMenu index={index + 1} anchorRef={inlineMenuAnchor} onInsert={insertMenuBlock} onClose={() => setSlashMenuIndex(null)} />
                                 )}
                             </div>
                         </article>
                     );
                 })}
                 {!blocks.length && <p className="latex-editor-empty">Choisissez un bloc pour commencer à construire votre cours.</p>}
-                <button type="button" className="latex-canvas-add" onClick={() => setSlashMenuIndex(blocks.length)}>＋ Ajouter un bloc</button>
-                {slashMenuIndex === blocks.length && <AddBlockMenu index={blocks.length} onInsert={insertMenuBlock} onClose={() => setSlashMenuIndex(null)} />}
+                <button ref={canvasAddAnchor} type="button" className="latex-canvas-add" onClick={() => setSlashMenuIndex(blocks.length)}>＋ Ajouter un bloc</button>
+                {slashMenuIndex === blocks.length && <AddBlockMenu index={blocks.length} anchorRef={canvasAddAnchor} onInsert={insertMenuBlock} onClose={() => setSlashMenuIndex(null)} />}
             </div>
             <MathToolbar visible={fieldFocused} onInsert={insertToolbarText} onMatrix={() => requestMatrix(blocks.length)} />
             {matrixConfig && (
