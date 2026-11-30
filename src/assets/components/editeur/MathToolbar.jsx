@@ -14,7 +14,7 @@ const TOOLS = [
     { label: '\\frac', title: 'Fraction', before: '\\frac{}{}', after: '', placeholder: '', group: 'math' },
 ];
 
-export default function MathToolbar({ onInsert, visible }) {
+export default function MathToolbar({ onInsert, visible, onMatrix }) {
     return (
         <div className={`latex-math-toolbar ${visible ? 'is-visible' : ''}`} role="toolbar" aria-label="Outils mathématiques et mise en forme" aria-hidden={!visible}>
             <span className="latex-toolbar-label">Mise en forme</span>
@@ -30,6 +30,9 @@ export default function MathToolbar({ onInsert, visible }) {
                     {tool.label}
                 </button>
             ))}
+            <button type="button" title="Insérer une matrice" aria-label="Insérer une matrice" onMouseDown={(event) => event.preventDefault()} onClick={onMatrix}>
+                <i className="fas fa-table-cells" aria-hidden="true" /> Matrice
+            </button>
         </div>
     );
 }

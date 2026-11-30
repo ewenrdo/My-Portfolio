@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import CreditsModal from './CreditsModal';
 
 function ViewButton({ value, current, onChange, children, className = '' }) {
     return (
@@ -28,7 +29,10 @@ export default function EditorTopbar({
     onShowSource,
     isAuthenticated,
     onLogout,
+    credits,
+    onCreditsChange,
 }) {
+    const [creditsOpen, setCreditsOpen] = React.useState(false);
     const segments = path ? path.split('/') : [];
     return (
         <header className="latex-workspace-topbar">
@@ -67,6 +71,10 @@ export default function EditorTopbar({
                     <i className="fas fa-code" aria-hidden="true" />
                     <span>Code .tex</span>
                 </button>
+                <button type="button" className="latex-source-button latex-credits-button" onClick={() => setCreditsOpen(true)} disabled={!path} aria-label="Crédits et licence" title="Crédits & Licence">
+                    <i className="fas fa-award" aria-hidden="true" />
+                    <span>Crédits &amp; Licence</span>
+                </button>
                 {isAuthenticated && (
                     <button type="button" className="latex-logout-icon" onClick={onLogout} aria-label="Fermer la session de publication" title="Se déconnecter">
                         <i className="fas fa-arrow-right-from-bracket" aria-hidden="true" />
@@ -81,6 +89,12 @@ export default function EditorTopbar({
                     {isSaving ? 'Publication…' : 'Publier'}
                 </button>
             </div>
+            <CreditsModal
+                open={creditsOpen}
+                value={credits}
+                onClose={() => setCreditsOpen(false)}
+                onSave={(value) => { onCreditsChange(value); setCreditsOpen(false); }}
+            />
         </header>
     );
 }

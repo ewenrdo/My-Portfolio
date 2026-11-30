@@ -27,6 +27,7 @@ const TITLES = {
     cexample: 'Contre-exemple',
     training: 'Application',
     toTrain: 'Pour s’entraîner',
+    proof: 'Preuve',
     carreaux: 'Grille petits carreaux',
     lstlisting: 'Bloc de code',
     itemize: 'Liste à puces',
@@ -57,10 +58,11 @@ function blockHeading(block) {
     if (block.type === 'tip') return `Astuce${block.args?.[0] ? ` — ${block.args[0]}` : ''}`;
     if (block.type === 'theorem') {
         const admitted = block.args?.[2] === 'true'
-            ? (block.args[0] === 'Propriété' ? ' (admise)' : ' (admis)')
+            ? (block.args[0] === 'Propriété' ? <em> (admise)</em> : <em> (admis)</em>)
             : '';
-        return `${block.args?.[0] || 'Théorème'}${block.args?.[1] ? ` — ${block.args[1]}` : ''}${admitted}`;
+        return <>{block.args?.[0] || 'Théorème'}{block.args?.[1] ? ` : ${block.args[1]}` : ''}{admitted}</>;
     }
+    if (block.type === 'proof') return 'Preuve';
     if (block.type === 'method') return `Méthode${block.args?.[0] ? ` — ${block.args[0]}` : ''}`;
     return TITLES[block.type] || block.label || 'Paragraphe';
 }
@@ -72,7 +74,7 @@ function AddBlockMenu({ index, onInsert, onClose }) {
                 <div className="latex-slash-category" key={category.label}>
                     <span>{category.label}</span>
                     {category.items.map(([type, label]) => (
-                        <button key={type} type="button" onClick={() => { onInsert(index, type); onClose(); }}>
+                        <button key={type} type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => { onInsert(index, type); onClose(); }}>
                             <span className={`latex-menu-type-dot tone-${blockTone(type)}`} />
                             {label}
                         </button>
@@ -99,10 +101,13 @@ export default function BlockEditor({
     onDuplicateBlock,
     onTransformBlock,
     onDeleteBlock,
+    title = '',
+    onTitleChange,
 }) {
     const [slashMenuIndex, setSlashMenuIndex] = useState(null);
     const [draggedIndex, setDraggedIndex] = useState(null);
     const [fieldFocused, setFieldFocused] = useState(false);
+    const [matrixConfig, setMatrixConfig] = useState(null);
     const activeField = useRef(null);
 
     function resizeTextarea(element) {
@@ -114,6 +119,49 @@ export default function BlockEditor({
     function focusField(event, field) {
         activeField.current = { ...field, element: event.currentTarget };
         setFieldFocused(true);
+    }
+
+    function requestMatrix(index) {
+        setMatrixConfig({ index, rows: 2, columns: 2, delimiter: 'pmatrix', mode: 'display', insertAtCursor: fieldFocused });
+        setSlashMenuIndex(null);
+    }
+
+    function insertMatrix(config, preset = 'zeros') {
+        if (!config) return;
+        const { rows, columns, delimiter, mode, index } = config;
+        const cells = Array.from({ length: rows }, (_, row) => Array.from({ length: columns }, (_, column) => {
+            if (preset === 'identity') return row === column ? '1' : '0';
+            if (preset === 'ellipsis') {
+                if (row === column) return row === rows - 1 ? '1' : '0';
+                if (row < column && column === columns - 1) return '\\cdots';
+                if (row > column && row === rows - 1) return '\\vdots';
+                if (row === column + 1) return '\\ddots';
+            }
+            return '0';
+        }).join(' & ')).join(' \\\\ ');
+        const source = `${mode === 'display' ? '$$' : '$'}\\begin{${delimiter}}${cells}\\end{${delimiter}}${mode === 'display' ? '$$' : '$'}`;
+        const active = activeField.current;
+        if (config.insertAtCursor && active?.element?.isConnected && document.activeElement !== active.element) active.element.focus();
+        if (config.insertAtCursor && active?.element?.isConnected) {
+            const element = active.element;
+            const start = element.selectionStart ?? element.value.length;
+            const end = element.selectionEnd ?? start;
+            const updated = `${element.value.slice(0, start)}${source}${element.value.slice(end)}`;
+            if (active.argIndex === null) onUpdateRawBlock(active.blockIndex, updated);
+            else onUpdateBlock(active.blockIndex, updateArg(blocks[active.blockIndex], active.argIndex, updated));
+            requestAnimationFrame(() => {
+                element.focus();
+                element.setSelectionRange(start + source.length, start + source.length);
+            });
+        } else {
+            onInsertBlock(index, 'raw', source);
+        }
+        setMatrixConfig(null);
+    }
+
+    function insertMenuBlock(index, type) {
+        if (type === 'matrix') requestMatrix(index);
+        else onInsertBlock(index, type);
     }
 
     function insertToolbarText(tool) {
@@ -142,10 +190,17 @@ export default function BlockEditor({
     return (
         <div className={`latex-editor-column ${fieldFocused ? 'has-focused-field' : ''}`}>
             <div className="latex-editor-column-header">
-                <div><span className="latex-column-eyebrow">ÉDITION</span><strong>Contenu du cours</strong></div>
+                <div className="latex-editor-heading-content">
+                    <span className="latex-column-eyebrow">ÉDITION</span>
+                    <strong>Contenu du cours</strong>
+                    <label className="latex-course-title-field">
+                        <span>Titre du cours</span>
+                        <input value={title} onChange={(event) => onTitleChange?.(event.target.value)} placeholder="Sans titre" />
+                    </label>
+                </div>
                 <button type="button" className="latex-add-block-button" onClick={() => setSlashMenuIndex(slashMenuIndex === -1 ? null : -1)}>＋ Ajouter</button>
             </div>
-            {slashMenuIndex === -1 && <AddBlockMenu index={blocks.length} onInsert={onInsertBlock} onClose={() => setSlashMenuIndex(null)} />}
+            {slashMenuIndex === -1 && <AddBlockMenu index={blocks.length} onInsert={insertMenuBlock} onClose={() => setSlashMenuIndex(null)} />}
 
             <div className="latex-block-canvas">
                 {blocks.map((block, index) => {
@@ -266,7 +321,7 @@ export default function BlockEditor({
                                     )}
                                 </div>
                                 {slashMenuIndex === index && (
-                                    <AddBlockMenu index={index + 1} onInsert={onInsertBlock} onClose={() => setSlashMenuIndex(null)} />
+                                    <AddBlockMenu index={index + 1} onInsert={insertMenuBlock} onClose={() => setSlashMenuIndex(null)} />
                                 )}
                             </div>
                         </article>
@@ -274,9 +329,63 @@ export default function BlockEditor({
                 })}
                 {!blocks.length && <p className="latex-editor-empty">Choisissez un bloc pour commencer à construire votre cours.</p>}
                 <button type="button" className="latex-canvas-add" onClick={() => setSlashMenuIndex(blocks.length)}>＋ Ajouter un bloc</button>
-                {slashMenuIndex === blocks.length && <AddBlockMenu index={blocks.length} onInsert={onInsertBlock} onClose={() => setSlashMenuIndex(null)} />}
+                {slashMenuIndex === blocks.length && <AddBlockMenu index={blocks.length} onInsert={insertMenuBlock} onClose={() => setSlashMenuIndex(null)} />}
             </div>
-            <MathToolbar visible={fieldFocused} onInsert={insertToolbarText} />
+            <MathToolbar visible={fieldFocused} onInsert={insertToolbarText} onMatrix={() => requestMatrix(blocks.length)} />
+            {matrixConfig && (
+                <MatrixModal
+                    config={matrixConfig}
+                    onChange={setMatrixConfig}
+                    onClose={() => setMatrixConfig(null)}
+                    onInsert={insertMatrix}
+                />
+            )}
+        </div>
+    );
+}
+
+function MatrixModal({ config, onChange, onClose, onInsert }) {
+    const update = (key, value) => onChange((current) => ({ ...current, [key]: value }));
+    return (
+        <div className="latex-modal-backdrop" role="presentation" onMouseDown={(event) => {
+            if (event.target === event.currentTarget) onClose();
+        }}>
+            <form className="latex-matrix-modal" role="dialog" aria-modal="true" aria-labelledby="latex-matrix-title" onSubmit={(event) => {
+                event.preventDefault();
+                onInsert(config);
+            }}>
+                <button type="button" className="latex-modal-close" aria-label="Fermer" onClick={onClose}>×</button>
+                <span className="latex-modal-kicker">OUTILS MATHÉMATIQUES</span>
+                <h2 id="latex-matrix-title">Insérer une matrice</h2>
+                <div className="latex-matrix-dimensions">
+                    <label>Lignes
+                        <input type="number" min="1" max="10" value={config.rows} onChange={(event) => update('rows', Math.min(10, Math.max(1, Number(event.target.value) || 1)))} />
+                    </label>
+                    <label>Colonnes
+                        <input type="number" min="1" max="10" value={config.columns} onChange={(event) => update('columns', Math.min(10, Math.max(1, Number(event.target.value) || 1)))} />
+                    </label>
+                </div>
+                <label htmlFor="latex-matrix-delimiter">Délimiteurs</label>
+                <select id="latex-matrix-delimiter" value={config.delimiter} onChange={(event) => update('delimiter', event.target.value)}>
+                    <option value="pmatrix">Parenthèses</option>
+                    <option value="bmatrix">Crochets</option>
+                    <option value="vmatrix">Déterminant</option>
+                    <option value="matrix">Sans délimiteur</option>
+                </select>
+                <label htmlFor="latex-matrix-mode">Mode d’insertion</label>
+                <select id="latex-matrix-mode" value={config.mode} onChange={(event) => update('mode', event.target.value)}>
+                    <option value="display">Équation centrée</option>
+                    <option value="inline">Math inline</option>
+                </select>
+                <div className="latex-matrix-presets">
+                    <button type="button" onClick={() => onInsert(config, 'identity')} disabled={config.rows !== config.columns}>Matrice identité</button>
+                    <button type="button" onClick={() => onInsert(config, 'ellipsis')} disabled={config.rows !== config.columns}>Points de suspension</button>
+                </div>
+                <div className="latex-publish-modal-actions">
+                    <button type="button" className="latex-cancel-button" onClick={onClose}>Annuler</button>
+                    <button type="submit" className="latex-publish-button">Insérer la matrice</button>
+                </div>
+            </form>
         </div>
     );
 }

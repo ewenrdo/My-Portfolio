@@ -142,8 +142,11 @@ export function extractPreviewMetadata(sources = [], path = '') {
     const date = cleanMetadata(firstCommandValue(sources, 'date'));
     const course = cleanMetadata(firstCommandValue(sources, 'course'));
     const theme = cleanMetadata(firstCommandValue(sources, 'theme'));
-    const licenseMatch = sources.join('\n').match(/(?:Creative\s+Commons|CC\s+(?:BY|BY-SA|BY-NC|BY-NC-SA|0)(?:[-\w.]*)?)/i);
-    const license = licenseMatch ? cleanMetadata(licenseMatch[0]) : '';
+    const allSources = sources.join('\n');
+    const licenseMatch = allSources.match(/(?:Creative\s+Commons|CC\s+(?:BY|BY-SA|BY-NC|BY-NC-SA|0)(?:[-\w.]*)?)/i);
+    const license = /\\ccbyncsa\b/i.test(allSources)
+        ? 'CC BY-NC-SA 4.0'
+        : licenseMatch ? cleanMetadata(licenseMatch[0]) : '';
     const basename = path.split('/').pop()?.replace(/\.tex$/i, '') || '';
     return {
         header: [

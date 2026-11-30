@@ -4,7 +4,6 @@ export const BLOCK_CATEGORIES = [
     {
         label: 'Structure',
         items: [
-            ['docTitle', 'Titre du cours'],
             ['section', 'Section'],
             ['subsection', 'Sous-section'],
             ['subsubsection', 'Sous-sous-section'],
@@ -17,6 +16,7 @@ export const BLOCK_CATEGORIES = [
         items: [
             ['definition', 'Définition'],
             ['theorem', 'Théorème / Propriété'],
+            ['proof', 'Preuve'],
             ['method', 'Méthode'],
             ['tip', 'Astuce'],
             ['disclaimer', 'Attention majeure'],
@@ -46,6 +46,7 @@ export const BLOCK_CATEGORIES = [
             ['itemize', 'Liste à puces'],
             ['enumerate', 'Liste numérotée'],
             ['raw', 'LaTeX brut'],
+            ['matrix', 'Matrice'],
         ],
     },
 ];
@@ -68,6 +69,7 @@ export function createBlock(type) {
     if (type === 'itemize') args[0] = '\n\\item Premier élément\n';
     if (type === 'enumerate') args[0] = '\n\\item Premier élément\n';
     if (type === 'lstlisting') args[0] = '\n';
+    if (type === 'proof') args[0] = '';
 
     const block = { type, command: type, label: commandLabel(type), args, source: '', changed: true };
     block.source = serializeBlock(block);

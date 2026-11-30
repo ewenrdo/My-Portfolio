@@ -17,8 +17,15 @@ import {
 
 const EMPTY_DOCUMENT = {
     preamble: '\\documentclass[11pt,a4paper]{article}\n\\usepackage{mathtex}\n\\begin{document}\n',
-    blocks: [{ type: 'docTitle', command: 'docTitle', label: 'Titre du document', args: ['Titre du cours'], source: '\\docTitle{Titre du cours}', changed: true }, { type: 'raw', label: 'Paragraphe', args: [], source: '\n' }],
+    blocks: [{ type: 'raw', label: 'Paragraphe', args: [], source: '\n' }],
     suffix: '\\end{document}\n',
+    metadata: {
+        title: 'Titre du cours',
+        titleOriginal: 'Titre du cours',
+        credits: '',
+        creditsOriginal: '',
+        items: [{ kind: 'title', location: 'body', command: 'docTitle', source: '\\docTitle{Titre du cours}', originalValue: 'Titre du cours', before: 0 }],
+    },
 };
 
 function sortedFiles(files) {
@@ -258,10 +265,19 @@ export default function Editeur() {
         }));
     }
 
-    function insertBlock(index, type = 'paragraph') {
+    function insertBlock(index, type = 'paragraph', initialValue = '') {
+        const block = createBlock(type);
+        if (initialValue && block.type === 'raw') block.source = initialValue;
         setDocument((current) => ({
             ...current,
-            blocks: [...current.blocks.slice(0, index), createBlock(type), ...current.blocks.slice(index)],
+            blocks: [...current.blocks.slice(0, index), block, ...current.blocks.slice(index)],
+        }));
+    }
+
+    function updateDocumentMetadata(key, value) {
+        setDocument((current) => ({
+            ...current,
+            metadata: { ...(current.metadata || {}), [key]: value },
         }));
     }
 
@@ -390,6 +406,8 @@ export default function Editeur() {
                     onShowSource={() => setSourceOpen(true)}
                     isAuthenticated={isAuthenticated}
                     onLogout={logout}
+                    credits={document.metadata?.credits || ''}
+                    onCreditsChange={(value) => updateDocumentMetadata('credits', value)}
                 />
                 <main className={`latex-workspace-content view-${view}`} aria-label="Espace de rédaction">
                     {error && <div className="latex-workspace-error" role="alert">{error}<button type="button" onClick={() => setError('')}>×</button></div>}
@@ -407,6 +425,8 @@ export default function Editeur() {
                         <div className={`latex-workspace-columns ${sidebarOpen ? 'sidebar-visible' : ''}`}>
                             <BlockEditor
                                 blocks={document.blocks}
+                                title={document.metadata?.title || ''}
+                                onTitleChange={(value) => updateDocumentMetadata('title', value)}
                                 view={view}
                                 onUpdateBlock={updateBlock}
                                 onUpdateRawBlock={updateRawBlock}
@@ -416,7 +436,7 @@ export default function Editeur() {
                                 onTransformBlock={transformBlock}
                                 onDeleteBlock={deleteBlock}
                             />
-                            <LivePreview blocks={document.blocks} view={view} sources={previewSources} path={selectedPath} />
+                            <LivePreview blocks={document.blocks} view={view} sources={previewSources} path={selectedPath} title={document.metadata?.title || ''} />
                         </div>
                     )}
                 </main>

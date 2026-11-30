@@ -20,6 +20,81 @@ function readGroup(source, start) {
     return null;
 }
 
+function findClosingMath(source, start, closing) {
+    let cursor = start;
+    while (cursor < source.length) {
+        const index = source.indexOf(closing, cursor);
+        if (index < 0) return null;
+        let slashes = 0;
+        for (let back = index - 1; back >= 0 && source[back] === '\\'; back -= 1) slashes += 1;
+        if (slashes % 2 === 0) return { value: source.slice(start, index), end: index + closing.length };
+        cursor = index + closing.length;
+    }
+    return null;
+}
+
+function findEnvironmentContent(source, start, name, beginEnd) {
+    const expression = /\\(begin|end)\{([^}]+)\}/g;
+    expression.lastIndex = beginEnd;
+    let depth = 1;
+    let match;
+    while ((match = expression.exec(source)) !== null) {
+        if (match[2] !== name) continue;
+        if (match[1] === 'begin') depth += 1;
+        else depth -= 1;
+        if (!depth) return { content: source.slice(beginEnd, match.index), end: expression.lastIndex };
+    }
+    return null;
+}
+
+function splitListItems(source) {
+    const itemExpression = /\\(begin|end)\{(itemize|enumerate)\}|\\item(?:\s*\[[^\]]*\])?/g;
+    const items = [];
+    let depth = 0;
+    let itemStart = -1;
+    let cursor = 0;
+    let match;
+    while ((match = itemExpression.exec(source)) !== null) {
+        if (match[1]) {
+            depth += match[1] === 'begin' ? 1 : -1;
+            continue;
+        }
+        if (depth !== 0) continue;
+        if (itemStart >= 0) items.push(source.slice(itemStart, match.index).trim());
+        itemStart = itemExpression.lastIndex;
+        cursor = itemStart;
+    }
+    if (itemStart >= 0) items.push(source.slice(cursor).trim());
+    return items.filter(Boolean);
+}
+
+function safeHref(value) {
+    const candidate = value.trim();
+    try {
+        const url = new URL(candidate, 'https://localhost');
+        return ['http:', 'https:', 'mailto:'].includes(url.protocol) ? candidate : '';
+    } catch {
+        return '';
+    }
+}
+
+function renderMath(source, displayMode, macros, key) {
+    const normalized = source.replace(/\\begin\{align\*?\}/g, '\\begin{aligned}').replace(/\\end\{align\*?\}/g, '\\end{aligned}');
+    return (
+        <span
+            className={displayMode ? 'latex-preview-display-math' : ''}
+            key={key}
+            dangerouslySetInnerHTML={{
+                __html: katex.renderToString(normalized, {
+                    displayMode,
+                    macros,
+                    throwOnError: false,
+                }),
+            }}
+        />
+    );
+}
+
 function renderLatexText(text = '', macros = {}) {
     const parts = [];
     let plain = '';
@@ -30,31 +105,102 @@ function renderLatexText(text = '', macros = {}) {
     };
     while (index < text.length) {
         const remaining = text.slice(index);
-        const math = remaining.match(/^\$\$([\s\S]+?)\$\$|^\$([^$\n]+)\$/);
+        let math = null;
+        let displayMode = false;
+        let source = '';
+        let end = index;
+        if (text.startsWith('$$', index)) {
+            math = findClosingMath(text, index + 2, '$$');
+            displayMode = true;
+            if (math) {
+                source = math.value;
+                end = math.end;
+            }
+        } else if (text.startsWith('$', index)) {
+            math = findClosingMath(text, index + 1, '$');
+            if (math && !math.value.includes('\n')) {
+                source = math.value;
+                end = math.end;
+            } else math = null;
+        } else if (text.startsWith('\\(', index) || text.startsWith('\\[', index)) {
+            displayMode = text.startsWith('\\[', index);
+            const openingLength = 2;
+            const closing = displayMode ? '\\]' : '\\)';
+            math = findClosingMath(text, index + openingLength, closing);
+            if (math) {
+                source = math.value;
+                end = math.end;
+            }
+        }
         if (math) {
             flush();
-            const displayMode = Boolean(math[1]);
-            const source = math[1] || math[2];
-            parts.push(
-                <span
-                    className={displayMode ? 'latex-preview-display-math' : ''}
-                    key={`math-${index}`}
-                    dangerouslySetInnerHTML={{
-                        __html: katex.renderToString(source, {
-                            displayMode,
-                            macros,
-                            throwOnError: false,
-                        }),
-                    }}
-                />,
-            );
-            index += math[0].length;
+            parts.push(renderMath(source, displayMode, macros, `math-${index}`));
+            index = end;
             continue;
+        }
+        const environment = remaining.match(/^\\begin\{(itemize|enumerate|center|align\*?|cases)\}(?:\s*\[[^\]]*\])?/);
+        if (environment) {
+            const envName = environment[1];
+            const contentStart = index + environment[0].length;
+            const parsedEnvironment = findEnvironmentContent(text, index, envName, contentStart);
+            if (parsedEnvironment) {
+                flush();
+                if (envName === 'itemize' || envName === 'enumerate') {
+                    const List = envName === 'itemize' ? 'ul' : 'ol';
+                    parts.push(<List className="latex-paper-list latex-paper-nested-list" key={`list-${index}`}>
+                        {splitListItems(parsedEnvironment.content).map((item, itemIndex) => <li key={itemIndex}>{renderLatexText(item, macros)}</li>)}
+                    </List>);
+                } else if (envName === 'center') {
+                    parts.push(<div className="latex-paper-centered" key={`center-${index}`}>{renderLatexText(parsedEnvironment.content, macros)}</div>);
+                } else {
+                    parts.push(renderMath(`\\begin{${envName}}${parsedEnvironment.content}\\end{${envName}}`, true, macros, `environment-${index}`));
+                }
+                index = parsedEnvironment.end;
+                continue;
+            }
         }
         if (text.startsWith('\\\\', index)) {
             flush();
             parts.push(<br key={`break-${index}`} />);
             index += 2;
+            continue;
+        }
+        if (text.startsWith('\\noindent', index)) {
+            index += '\\noindent'.length;
+            continue;
+        }
+        if (text.startsWith('\\hfill', index)) {
+            flush();
+            parts.push(<span className="latex-paper-hfill" key={`hfill-${index}`} />);
+            index += '\\hfill'.length;
+            continue;
+        }
+        if (text.startsWith('\\ccbyncsa', index)) {
+            flush();
+            parts.push(<span className="latex-paper-cc-badge" key={`cc-${index}`}>CC BY-NC-SA 4.0</span>);
+            index += '\\ccbyncsa'.length;
+            continue;
+        }
+        const linkCommand = remaining.match(/^\\(url|href)\s*\{/);
+        if (linkCommand) {
+            const first = readGroup(text, index + linkCommand[0].lastIndexOf('{'));
+            const second = linkCommand[1] === 'href' && first ? readGroup(text, first.end + (text.slice(first.end).match(/^\s*/)?.[0].length || 0)) : null;
+            if (first && (linkCommand[1] === 'url' || second)) {
+                const url = safeHref(linkCommand[1] === 'url' ? first.value : first.value);
+                flush();
+                if (url) {
+                    parts.push(<a href={url} target="_blank" rel="noopener noreferrer" key={`link-${index}`}>{linkCommand[1] === 'url' ? first.value : renderLatexText(second.value, macros)}</a>);
+                } else {
+                    parts.push(linkCommand[1] === 'url' ? first.value : renderLatexText(second.value, macros));
+                }
+                index = linkCommand[1] === 'url' ? first.end : second.end;
+                continue;
+            }
+        }
+        if (text.startsWith('\\par', index) && !/[A-Za-z]/.test(text[index + 4] || '')) {
+            flush();
+            parts.push(<br key={`par-${index}`} />);
+            index += 4;
             continue;
         }
         const formatting = text.slice(index).match(/^\\(textbf|textit|emph|underline)\s*\{/);
@@ -96,10 +242,6 @@ function roman(value) {
     return result;
 }
 
-function listItems(source = '') {
-    return source.split(/\\item\b/).slice(1).map((item) => item.trim()).filter(Boolean);
-}
-
 function PreviewBlock({ block, sectionCount, subsectionCount, macros }) {
     const type = block.type;
     const args = block.args || [];
@@ -107,10 +249,12 @@ function PreviewBlock({ block, sectionCount, subsectionCount, macros }) {
         : ['method', 'tip'].includes(type) ? args[1] || ''
             : args[0] || '';
 
-    if (type === 'docTitle') return <h1 className="latex-paper-title">{renderLatexText(args[0] || '', macros)}</h1>;
-    if (type === 'section') return <h2 className="latex-paper-section"><span>{roman(sectionCount)}.</span>{renderLatexText(args[0] || '', macros)}</h2>;
-    if (type === 'subsection') return <h3 className="latex-paper-subsection"><span>{String.fromCharCode(64 + Math.min(subsectionCount, 26))}.</span>{renderLatexText(args[0] || '', macros)}</h3>;
+    if (type === 'docTitle' || type === 'title') return null;
+    if (type === 'section') return <h2 className="latex-paper-section">{!block.starred && <span>{roman(sectionCount)}.</span>}{renderLatexText(args[0] || '', macros)}</h2>;
+    if (type === 'subsection') return <h3 className="latex-paper-subsection">{!block.starred && <span>{String.fromCharCode(64 + Math.min(subsectionCount, 26))}.</span>}{renderLatexText(args[0] || '', macros)}</h3>;
     if (type === 'subsubsection') return <h4 className="latex-paper-subsubsection">{renderLatexText(args[0] || '', macros)}</h4>;
+    if (type === 'center') return <div className="latex-paper-centered">{renderLatexText(content, macros)}</div>;
+    if (type === 'align' || type === 'align*' || type === 'cases') return renderMath(`\\begin{${type}}${content}\\end{${type}}`, true, macros, `environment-${block.source || type}`);
     if (type === 'courseEnd') return <div className="latex-paper-course-end">{renderLatexText(args[0] || '', macros)}</div>;
     if (type === 'carreaux') {
         const rows = Math.min(40, Math.max(1, Number.parseInt(args[0], 10) || 6));
@@ -119,9 +263,10 @@ function PreviewBlock({ block, sectionCount, subsectionCount, macros }) {
     if (type === 'lstlisting') return <pre className="latex-paper-code">{content}</pre>;
     if (type === 'itemize' || type === 'enumerate') {
         const List = type === 'itemize' ? 'ul' : 'ol';
-        return <List className="latex-paper-list">{listItems(content).map((item, index) => <li key={index}>{renderLatexText(item, macros)}</li>)}</List>;
+        return <List className="latex-paper-list">{splitListItems(content).map((item, index) => <li key={index}>{renderLatexText(item, macros)}</li>)}</List>;
     }
     if (type === 'pageBreak') return <div className="latex-preview-page-break" aria-label="Saut de page" />;
+    if (type === 'proof') return <p className="latex-paper-inline-environment tone-proof"><strong>Preuve :</strong> {renderLatexText(content, macros)}</p>;
     if (type === 'raw') {
         if (!block.source.trim()) return null;
         const paragraphs = block.source.trim().split(/(?:\r?\n\s*){2,}|\\par\b/).filter((paragraph) => paragraph.trim());
@@ -132,7 +277,6 @@ function PreviewBlock({ block, sectionCount, subsectionCount, macros }) {
         definition: { label: 'Définition', tone: 'blue' },
         proposition: { label: 'Proposition', tone: 'pink' },
         theoreme: { label: 'Théorème', tone: 'pink' },
-        theorem: { label: 'Théorème', tone: 'pink' },
         corollaire: { label: 'Corollaire', tone: 'pink' },
         lemme: { label: 'Lemme', tone: 'pink' },
         exercice: { label: 'Exercice', tone: 'blue' },
@@ -144,8 +288,8 @@ function PreviewBlock({ block, sectionCount, subsectionCount, macros }) {
         exemple: { label: 'Exemple', tone: 'cyan' },
         example: { label: 'Exemple', tone: 'cyan' },
     };
-    if (semanticEnvironments[type]) {
-        const environment = semanticEnvironments[type];
+    if (semanticEnvironments[type] || (type === 'theorem' && args.length === 1)) {
+        const environment = semanticEnvironments[type] || { label: 'Théorème', tone: 'pink' };
         if (['proof', 'preuve', 'remarque', 'remark', 'exemple', 'example'].includes(type)) {
             return <p className={`latex-paper-inline-environment tone-${environment.tone}`}><strong>{environment.label} :</strong> {renderLatexText(content, macros)}</p>;
         }
@@ -182,15 +326,15 @@ function PreviewBlock({ block, sectionCount, subsectionCount, macros }) {
         <aside className={`latex-paper-callout tone-${callout.color}`}>
             <div className="latex-paper-callout-title">
                 <i className={`fas ${callout.icon}`} aria-hidden="true" />
-                <strong>{callout.label}{admitted && <em>{admitted}</em>}</strong>
-                {type === 'theorem' && args[1] && <span>— {args[1]}</span>}
+                <strong>{type === 'theorem' ? args[0] || 'Théorème' : callout.label}{type === 'theorem' && args[1] ? ` : ${args[1]}` : ''}</strong>
+                {admitted && <em>{admitted}</em>}
             </div>
             <div className="latex-paper-callout-content">{renderLatexText(content, macros)}</div>
         </aside>
     );
 }
 
-export default function LivePreview({ blocks, view, sources = [], path = '' }) {
+export default function LivePreview({ blocks, view, sources = [], path = '', title = '' }) {
     let sectionCount = 0;
     let subsectionCount = 0;
     const macros = extractKatexMacros(sources);
@@ -208,14 +352,16 @@ export default function LivePreview({ blocks, view, sources = [], path = '' }) {
                     <div className="latex-paper-topline" aria-label="En-tête du document">
                         {[0, 1, 2].map((index) => <span key={index}>{metadata.header[index] || ''}</span>)}
                     </div>
+                    {title && <h1 className="latex-paper-title">{renderLatexText(title, macros)}</h1>}
                     {blocks.map((block, index) => {
-                        if (block.type === 'section') {
+                        if (block.type === 'section' && !block.starred) {
                             sectionCount += 1;
                             subsectionCount = 0;
                         }
-                        if (block.type === 'subsection') subsectionCount += 1;
+                        if (block.type === 'subsection' && !block.starred) subsectionCount += 1;
                         return <PreviewBlock key={`${index}-${block.type}`} block={block} sectionCount={sectionCount} subsectionCount={subsectionCount || 1} macros={macros} />;
                     })}
+                    {!blocks.some((block) => block.type === 'raw') && null}
                     <footer className="latex-paper-footer">
                         <span className="latex-paper-footer-author">{metadata.author}</span>
                         {license && <span className="latex-paper-license"><span aria-hidden="true">CC</span>{license}</span>}

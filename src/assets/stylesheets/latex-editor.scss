@@ -548,6 +548,43 @@
     }
 }
 
+.latex-editor-heading-content {
+    min-width: 0;
+    flex: 1;
+}
+
+.latex-course-title-field {
+    display: flex;
+    max-width: 35rem;
+    align-items: center;
+    gap: 0.55rem;
+    margin-top: 0.35rem;
+
+    > span {
+        flex: 0 0 auto;
+        color: #8a8b90;
+        font-size: 0.66rem;
+        font-weight: 600;
+    }
+
+    input {
+        width: min(100%, 28rem);
+        min-width: 0;
+        padding: 0.4rem 0.55rem;
+        border: 1px solid rgba(22, 23, 27, 0.09);
+        border-radius: 0.5rem;
+        outline: none;
+        background: #fff;
+        color: #222;
+        font-size: 0.78rem;
+
+        &:focus {
+            border-color: rgba(0, 71, 171, 0.42);
+            box-shadow: 0 0 0 3px rgba(0, 71, 171, 0.065);
+        }
+    }
+}
+
 .latex-column-eyebrow,
 .latex-modal-kicker {
     color: #99999c;
@@ -805,19 +842,19 @@
         color: #b1b1b3;
     }
 
-    .latex-block-title-input textarea,
-    .latex-block-meta textarea {
-        min-height: 2.35rem;
-        line-height: 1.4;
-        overflow: hidden;
-        resize: none;
-        vertical-align: top;
-    }
-
     &.is-code,
     .is-code & {
         font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
+}
+
+.latex-block-title-input textarea,
+.latex-block-meta textarea {
+    min-height: 2.35rem;
+    line-height: 1.4;
+    overflow: hidden;
+    resize: none;
+    vertical-align: top;
 }
 
 .latex-block-content.is-code textarea {
@@ -1208,7 +1245,7 @@
 }
 
 .latex-paper-grid {
-    width: min(100%, 6rem);
+    width: 100%;
     height: calc(var(--grid-rows) * 5mm);
     margin: 0.8rem 0;
     border: 1px solid rgba(0, 153, 204, 0.45);
@@ -1216,6 +1253,37 @@
         linear-gradient(rgba(0, 153, 204, 0.28) 1px, transparent 1px),
         linear-gradient(90deg, rgba(0, 153, 204, 0.28) 1px, transparent 1px);
     background-size: 5mm 5mm;
+}
+
+.latex-paper-centered { text-align: center; }
+
+.latex-paper-hfill {
+    flex: 1 1 auto;
+    margin-left: auto;
+}
+
+.latex-paper-paragraph:has(.latex-paper-hfill),
+.latex-paper-inline-environment:has(.latex-paper-hfill) {
+    display: flex;
+    align-items: baseline;
+}
+
+.latex-paper-cc-badge,
+.latex-paper-license {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.latex-paper-cc-badge {
+    padding: 0.14rem 0.4rem;
+    border: 1px solid #555;
+    border-radius: 999px;
+    color: #444;
+    font-size: 0.65em;
+    font-weight: 700;
+    line-height: 1.4;
+    white-space: nowrap;
 }
 
 .latex-preview-display-math {
@@ -1414,7 +1482,9 @@
 
 .latex-new-file-modal,
 .latex-publish-modal,
-.latex-source-modal {
+.latex-source-modal,
+.latex-credits-modal,
+.latex-matrix-modal {
     position: relative;
     width: min(100%, 31rem);
     max-height: calc(100vh - 2rem);
@@ -1441,6 +1511,7 @@
 
     > input,
     > select,
+    > textarea,
     .latex-new-name-field input {
         width: 100%;
         min-height: 2.7rem;
@@ -1458,10 +1529,87 @@
         }
     }
 
+    > textarea {
+        min-height: 9rem;
+        resize: vertical;
+        line-height: 1.55;
+    }
+
+    > p {
+        margin: 0.55rem 0 1rem;
+        color: #77787e;
+        font-size: 0.72rem;
+    }
+
     > .latex-publish-button {
         width: 100%;
         margin-top: 1.1rem;
     }
+}
+
+.latex-matrix-modal {
+    width: min(100%, 27rem);
+
+    > label {
+        display: block;
+        margin: 0.9rem 0 0.35rem;
+        color: #67676c;
+        font-size: 0.72rem;
+        font-weight: 650;
+    }
+
+    > select,
+    input {
+        width: 100%;
+        min-height: 2.5rem;
+        padding: 0.55rem 0.7rem;
+        border: 1px solid var(--latex-border);
+        border-radius: 0.6rem;
+        background: #fff;
+    }
+}
+
+.latex-matrix-dimensions {
+    display: flex;
+    gap: 0.7rem;
+
+    label {
+        flex: 1;
+        color: #67676c;
+        font-size: 0.72rem;
+        font-weight: 650;
+    }
+
+    input {
+        display: block;
+        margin-top: 0.35rem;
+    }
+}
+
+.latex-matrix-presets {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 1rem;
+
+    button {
+        flex: 1;
+        padding: 0.55rem;
+        border: 1px solid var(--latex-border);
+        border-radius: 0.6rem;
+        background: #fff;
+        color: #555;
+        font-size: 0.69rem;
+        cursor: pointer;
+
+        &:disabled {
+            cursor: not-allowed;
+            opacity: 0.45;
+        }
+    }
+}
+
+.latex-credits-modal {
+    width: min(100%, 38rem);
 }
 
 .latex-modal-close {
@@ -1675,6 +1823,7 @@
         span {
             display: none;
         }
+
     }
 
     .latex-publish-button {
@@ -1752,7 +1901,9 @@
 
     .latex-new-file-modal,
     .latex-publish-modal,
-    .latex-source-modal {
+    .latex-source-modal,
+    .latex-credits-modal,
+    .latex-matrix-modal {
         width: 100%;
         max-height: 92vh;
         padding: 1.35rem;
