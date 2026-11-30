@@ -165,11 +165,11 @@ function renderLatexText(text = '', macros = {}) {
             index += 2;
             continue;
         }
-        if (text.startsWith('\\noindent', index)) {
+        if (text.startsWith('\\noindent', index) && !/[A-Za-z]/.test(text[index + '\\noindent'.length] || '')) {
             index += '\\noindent'.length;
             continue;
         }
-        if (text.startsWith('\\hfill', index)) {
+        if (text.startsWith('\\hfill', index) && !/[A-Za-z]/.test(text[index + '\\hfill'.length] || '')) {
             flush();
             parts.push(<span className="latex-paper-hfill" key={`hfill-${index}`} />);
             index += '\\hfill'.length;
