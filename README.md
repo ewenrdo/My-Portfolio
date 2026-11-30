@@ -16,6 +16,10 @@ Pour lancer le projet, il vous suffit de lancer la commande suivante :
 npm start
 ```
 
+# Éditeur LaTeX
+
+Configurez sur Vercel `GITHUB_TOKEN` avec un jeton ayant un accès en lecture et écriture au contenu du dépôt `ewenrdo/dl-mathinfo-vault`, ainsi que `LATEX_EDITOR_PASSWORD` avec un secret aléatoire d’au moins 24 caractères pour protéger les sauvegardes. Le workflow `.github/workflows/compile-latex.yml` est à installer dans ce dépôt pour compiler ses documents et publier les PDF comme artefacts GitHub Actions.
+
 # Auteur
 
 Ce projet a été réalisé par Ewen Rodrigues de Oliveira (moi-même). Toute reproduction publiée ou non est interdite sans mon accord.

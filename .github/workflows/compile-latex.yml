@@ -1,0 +1,51 @@
+name: Compile LaTeX documents
+
+on:
+  push:
+    paths:
+      - '**.tex'
+      - '**.sty'
+      - '.github/workflows/compile-latex.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  find-documents:
+    runs-on: ubuntu-latest
+    outputs:
+      documents: ${{ steps.documents.outputs.documents }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: documents
+        shell: bash
+        run: |
+          documents=$(find . -type f -name '*.tex' -not -path './.git/*' -print0 \
+            | xargs -0 -r grep -lE '\\documentclass|\\documentstyle' \
+            | jq -Rsc 'split("\n") | map(select(length > 0) | ltrimstr("./")) | to_entries | map({root: .value, pdf: (.value | sub("\\.tex$"; ".pdf")), index: .key})')
+          echo "documents=${documents:-[]}" >> "$GITHUB_OUTPUT"
+
+  compile:
+    needs: find-documents
+    if: needs.find-documents.outputs.documents != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        document: ${{ fromJson(needs.find-documents.outputs.documents) }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile ${{ matrix.document.root }}
+        uses: xu-cheng/latex-action@v3
+        with:
+          root_file: ${{ matrix.document.root }}
+          compiler: pdflatex
+          args: -interaction=nonstopmode -halt-on-error -file-line-error
+      - name: Upload compiled PDF
+        uses: actions/upload-artifact@v4
+        with:
+          name: compiled-pdf-${{ matrix.document.index }}
+          path: ${{ matrix.document.pdf }}
+          if-no-files-found: error
+          retention-days: 14

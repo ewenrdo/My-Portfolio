@@ -1,0 +1,622 @@
+.latex-editor-page {
+    position: relative;
+    min-height: 100vh;
+    overflow: hidden;
+    background: #fff;
+    color: #111;
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Rubik', sans-serif;
+
+    &::before,
+    &::after {
+        content: '';
+        position: absolute;
+        z-index: 0;
+        width: min(32vw, 28rem);
+        height: min(32vw, 28rem);
+        border-radius: 50%;
+        pointer-events: none;
+        filter: blur(72px);
+        opacity: 0.75;
+    }
+
+    &::before {
+        top: -8rem;
+        right: -7rem;
+        background: radial-gradient(circle, rgba(255, 175, 92, 0.35), transparent 72%);
+    }
+
+    &::after {
+        left: -8rem;
+        bottom: 8rem;
+        background: radial-gradient(circle, rgba(116, 189, 255, 0.28), transparent 72%);
+    }
+}
+
+.latex-editor-shell {
+    position: relative;
+    z-index: 1;
+    width: min(100%, 84rem);
+    margin: 0 auto;
+    padding: 2rem clamp(1rem, 3vw, 2rem) 8.5rem;
+}
+
+@media (min-width: 992px) {
+    .latex-editor-shell {
+        padding-top: 4.75rem;
+    }
+}
+
+.latex-editor-intro {
+    width: min(100%, 52rem);
+    margin: 0 auto 2rem;
+    text-align: center;
+
+    .latex-editor-kicker {
+        display: inline-flex;
+        padding: 0.35rem 0.75rem;
+        border-radius: 999px;
+        background: rgba(0, 0, 0, 0.05);
+        color: rgba(0, 0, 0, 0.64);
+        font-size: 0.78rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    h1 {
+        margin: 0.9rem 0 0.75rem;
+        color: #0b0b0b;
+        font-size: clamp(1.8rem, 3.5vw, 3rem);
+        font-weight: 700;
+        letter-spacing: -0.04em;
+        line-height: 1.08;
+    }
+
+    p {
+        max-width: 42rem;
+        margin: 0 auto;
+        color: rgba(0, 0, 0, 0.62);
+        font-size: 1rem;
+        line-height: 1.7;
+    }
+}
+
+.latex-editor-panel {
+    padding: clamp(1rem, 2.5vw, 2rem);
+    border: 1px solid rgba(0, 0, 0, 0.06);
+    border-radius: 1.5rem;
+    background: rgba(255, 255, 255, 0.72);
+    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.05);
+    backdrop-filter: blur(14px);
+}
+
+.latex-editor-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.07);
+}
+
+.latex-auth-row {
+    display: flex;
+    justify-content: flex-end;
+    padding: 1rem 0;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.07);
+
+    form {
+        display: flex;
+        width: min(100%, 28rem);
+        flex-direction: column;
+        gap: 0.45rem;
+    }
+
+    label,
+    .latex-auth-status {
+        color: rgba(0, 0, 0, 0.62);
+        font-size: 0.82rem;
+        font-weight: 600;
+    }
+
+    form > div {
+        display: flex;
+        gap: 0.55rem;
+    }
+
+    form input {
+        flex: 1;
+    }
+
+    form button,
+    .latex-logout-button {
+        min-height: 2.6rem;
+        padding: 0.55rem 0.9rem;
+        border: 0;
+        border-radius: 999px;
+        background: #111;
+        color: #fff;
+        font-size: 0.82rem;
+        font-weight: 600;
+        white-space: nowrap;
+        cursor: pointer;
+
+        &:disabled {
+            cursor: not-allowed;
+            opacity: 0.45;
+        }
+    }
+
+    .latex-auth-status {
+        align-self: center;
+        color: #087308;
+    }
+
+    small {
+        color: #a64b00;
+        font-size: 0.75rem;
+        line-height: 1.4;
+    }
+}
+
+.latex-mode-tabs {
+    display: flex;
+    gap: 0.3rem;
+    padding: 0.25rem;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.05);
+
+    button {
+        min-height: 2.5rem;
+        padding: 0.45rem 0.9rem;
+        border: 0;
+        border-radius: 999px;
+        background: transparent;
+        color: rgba(0, 0, 0, 0.66);
+        font-size: 0.85rem;
+        font-weight: 600;
+        cursor: pointer;
+
+        &.is-active {
+            background: #111;
+            color: #fff;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+        }
+
+        &:disabled {
+            cursor: not-allowed;
+            opacity: 0.55;
+        }
+
+        span {
+            display: block;
+            margin-top: 0.1rem;
+            font-size: 0.58rem;
+            font-weight: 500;
+        }
+    }
+}
+
+.latex-file-picker,
+.latex-new-file,
+.latex-add-picker {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+
+    label,
+    > label {
+        color: rgba(0, 0, 0, 0.62);
+        font-size: 0.82rem;
+        font-weight: 600;
+    }
+}
+
+.latex-file-picker {
+    flex: 1 1 19rem;
+    justify-content: flex-end;
+
+    select {
+        width: min(100%, 24rem);
+    }
+}
+
+.latex-editor-page input:not([type='checkbox']),
+.latex-editor-page select,
+.latex-editor-page textarea {
+    min-width: 0;
+    border: 1px solid rgba(0, 0, 0, 0.12);
+    border-radius: 0.7rem;
+    background: rgba(255, 255, 255, 0.85);
+    color: #111;
+    font: inherit;
+}
+
+.latex-editor-page select,
+.latex-editor-page input:not([type='checkbox']) {
+    min-height: 2.6rem;
+    padding: 0.55rem 0.75rem;
+}
+
+.latex-save-button,
+.latex-new-file button {
+    display: inline-flex;
+    min-height: 2.65rem;
+    align-items: center;
+    justify-content: center;
+    padding: 0.65rem 1.15rem;
+    border: 0;
+    border-radius: 999px;
+    background: #111;
+    color: #fff;
+    font-size: 0.85rem;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: transform 180ms ease, background-color 180ms ease;
+
+    &:hover:not(:disabled) {
+        transform: translateY(-1px);
+        background: #2a2a2a;
+    }
+
+    &:disabled {
+        cursor: not-allowed;
+        opacity: 0.45;
+    }
+}
+
+.latex-new-file {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 1.25rem 0;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.07);
+
+    > div {
+        display: flex;
+        width: 100%;
+        gap: 0.6rem;
+    }
+
+    input {
+        flex: 1;
+    }
+}
+
+.latex-editor-options {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem 0;
+}
+
+.latex-code-toggle,
+.latex-admitted {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: rgba(0, 0, 0, 0.72);
+    font-size: 0.88rem;
+    font-weight: 600;
+
+    input {
+        accent-color: #111;
+    }
+}
+
+.latex-add-picker select {
+    margin-left: 0.25rem;
+}
+
+.latex-alert {
+    margin: 0 0 1rem;
+    padding: 0.8rem 1rem;
+    border-radius: 0.75rem;
+    font-size: 0.9rem;
+
+    &.is-error {
+        background: rgba(214, 23, 105, 0.09);
+        color: #9c104b;
+    }
+
+    &.is-success {
+        background: rgba(0, 153, 0, 0.09);
+        color: #087308;
+    }
+}
+
+.latex-empty-state {
+    margin: 1rem 0;
+    padding: 2rem 1rem;
+    border: 1px dashed rgba(0, 0, 0, 0.16);
+    border-radius: 1rem;
+    color: rgba(0, 0, 0, 0.58);
+    text-align: center;
+}
+
+.latex-document-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin: 0.5rem 0 1rem;
+
+    div {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+    }
+
+    span {
+        color: rgba(0, 0, 0, 0.5);
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+    }
+
+    strong {
+        overflow-wrap: anywhere;
+        font-size: 0.95rem;
+    }
+}
+
+.latex-unsaved-tag {
+    padding: 0.3rem 0.6rem;
+    border-radius: 999px;
+    background: rgba(255, 115, 0, 0.1);
+    color: #a64b00 !important;
+    font-size: 0.72rem !important;
+    letter-spacing: 0 !important;
+    text-transform: none !important;
+}
+
+.latex-block-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+
+.latex-insert-row {
+    display: flex;
+    justify-content: center;
+    min-height: 1.5rem;
+
+    button {
+        padding: 0.25rem 0.75rem;
+        border: 1px solid rgba(0, 0, 0, 0.12);
+        border-radius: 999px;
+        background: #fff;
+        color: rgba(0, 0, 0, 0.65);
+        font-size: 0.75rem;
+        cursor: pointer;
+
+        &:hover {
+            border-color: #111;
+            color: #111;
+        }
+    }
+}
+
+.latex-block-card {
+    padding: 1rem;
+    border: 1px solid rgba(0, 0, 0, 0.1);
+    border-left: 4px solid #777;
+    border-radius: 0.9rem;
+    background: rgba(255, 255, 255, 0.86);
+
+    > header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        margin-bottom: 0.8rem;
+        font-size: 0.78rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+    }
+
+    &.tone-blue { border-left-color: #0047ab; }
+    &.tone-pink { border-left-color: #d61769; border-left-width: 5px; }
+    &.tone-purple { border-left-color: #9f2ff5; }
+    &.tone-green { border-left-color: #009900; }
+    &.tone-orange { border-left-color: #ff7300; }
+    &.tone-yellow { border-left-color: #ffd000; }
+    &.tone-problem { border-left-color: #f52784; }
+    &.tone-cyan { border-left-color: #0099cc; }
+    &.tone-neutral { border-left-color: #808080; }
+}
+
+.latex-block-actions {
+    display: inline-flex;
+    gap: 0.3rem;
+
+    button {
+        width: 1.8rem;
+        height: 1.8rem;
+        border: 1px solid rgba(0, 0, 0, 0.09);
+        border-radius: 50%;
+        background: #fff;
+        color: #333;
+        font-size: 0.95rem;
+        cursor: pointer;
+
+        &:disabled {
+            cursor: not-allowed;
+            opacity: 0.35;
+        }
+    }
+}
+
+.latex-block-fields {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.75rem;
+
+    > label {
+        display: flex;
+        min-width: min(100%, 12rem);
+        flex: 1 1 12rem;
+        flex-direction: column;
+        gap: 0.35rem;
+        color: rgba(0, 0, 0, 0.62);
+        font-size: 0.78rem;
+        font-weight: 600;
+
+        input,
+        select,
+        textarea {
+            width: 100%;
+            font-weight: 400;
+        }
+    }
+
+    > .latex-admitted {
+        min-width: auto;
+        flex: 0 0 auto;
+        align-self: flex-end;
+        min-height: 2.6rem;
+        flex-direction: row;
+    }
+
+    > .latex-content-field {
+        flex-basis: 100%;
+
+        textarea {
+            min-height: 5rem;
+            padding: 0.75rem;
+            line-height: 1.5;
+            resize: vertical;
+        }
+    }
+}
+
+.latex-live-preview {
+    flex-basis: 100%;
+    overflow-wrap: anywhere;
+    padding: 0.75rem;
+    border-radius: 0.65rem;
+    background: rgba(0, 0, 0, 0.035);
+    color: #222;
+    line-height: 1.7;
+    white-space: pre-wrap;
+
+    .latex-display-math {
+        display: block;
+        margin: 0.6rem 0;
+        overflow-x: auto;
+        text-align: center;
+    }
+}
+
+.latex-grid-preview {
+    display: grid;
+    width: min(100%, 24rem);
+    grid-template-columns: repeat(12, 5mm);
+    grid-auto-rows: 5mm;
+    overflow: hidden;
+    border: 1px solid rgba(0, 71, 171, 0.35);
+
+    span {
+        border-right: 1px solid rgba(0, 71, 171, 0.18);
+        border-bottom: 1px solid rgba(0, 71, 171, 0.18);
+    }
+}
+
+.latex-raw-editor,
+.latex-source-editor {
+    display: block;
+    width: 100%;
+    min-height: 7rem;
+    padding: 0.8rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+    font-size: 0.82rem !important;
+    line-height: 1.55;
+    resize: vertical;
+    white-space: pre;
+}
+
+.latex-source-editor {
+    min-height: 55vh;
+}
+
+.latex-modal-backdrop {
+    position: fixed;
+    z-index: 1060;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 1rem;
+    background: rgba(0, 0, 0, 0.38);
+    backdrop-filter: blur(5px);
+}
+
+.latex-save-modal {
+    width: min(100%, 30rem);
+    padding: 1.5rem;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    border-radius: 1.25rem;
+    background: #fff;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.2);
+
+    h2 {
+        margin: 0 0 0.5rem;
+        font-size: 1.25rem;
+    }
+
+    p {
+        margin: 0 0 1.25rem;
+        color: rgba(0, 0, 0, 0.6);
+        font-size: 0.9rem;
+    }
+
+    label {
+        display: block;
+        margin-bottom: 0.4rem;
+        color: rgba(0, 0, 0, 0.65);
+        font-size: 0.82rem;
+        font-weight: 600;
+    }
+
+    > input {
+        width: 100%;
+    }
+
+    > div {
+        display: flex;
+        justify-content: flex-end;
+        gap: 0.6rem;
+        margin-top: 1.25rem;
+    }
+}
+
+.latex-cancel-button {
+    min-height: 2.65rem;
+    padding: 0.65rem 1.15rem;
+    border: 1px solid rgba(0, 0, 0, 0.14);
+    border-radius: 999px;
+    background: #fff;
+    color: #111;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+@media (max-width: 700px) {
+    .latex-editor-toolbar,
+    .latex-file-picker {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .latex-file-picker select,
+    .latex-editor-toolbar > .latex-save-button {
+        width: 100%;
+    }
+}
