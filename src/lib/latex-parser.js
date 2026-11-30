@@ -156,6 +156,12 @@ function isCommented(source, index) {
     return false;
 }
 
+function isEscaped(source, index) {
+    let slashes = 0;
+    for (let cursor = index - 1; cursor >= 0 && source[cursor] === '\\'; cursor -= 1) slashes += 1;
+    return slashes % 2 === 1;
+}
+
 function recognizedBlockAt(source, index) {
     const beginMatch = source.slice(index).match(/^\\begin\{([^}]+)\}/);
     if (beginMatch && beginMatch[1] !== 'document') {
@@ -219,7 +225,7 @@ export function parseLatex(source = '') {
     let rawStart = 0;
 
     for (let index = 0; index < source.length; index += 1) {
-        if (source[index] !== '\\' || isCommented(source, index)) continue;
+        if (source[index] !== '\\' || isCommented(source, index) || isEscaped(source, index)) continue;
         const parsed = recognizedBlockAt(source, index);
         if (!parsed) continue;
 
@@ -260,7 +266,7 @@ function findDocumentCommand(source, command, start = 0) {
     expression.lastIndex = start;
     let match;
     while ((match = expression.exec(source)) !== null) {
-        if (!isCommented(source, match.index)) return match;
+        if (!isCommented(source, match.index) && !isEscaped(source, match.index)) return match;
     }
     return null;
 }
