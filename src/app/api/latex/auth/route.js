@@ -45,7 +45,7 @@ export async function POST(request) {
     return Response.json({ authenticated: true }, {
         headers: {
             'Cache-Control': 'no-store',
-            'Set-Cookie': editorSessionCookie(session),
+            'Set-Cookie': editorSessionCookie(session, false, payload.remember === true),
         },
     });
 }

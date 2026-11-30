@@ -38,9 +38,9 @@ export function hasEditorSession(request) {
     return expected.length === received.length && timingSafeEqual(expected, received);
 }
 
-export function editorSessionCookie(value, clear = false) {
+export function editorSessionCookie(value, clear = false, remember = true) {
     const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
     const cookieValue = clear ? '' : value;
-    const maxAge = clear ? 0 : SESSION_TTL_SECONDS;
-    return `${COOKIE_NAME}=${cookieValue}; Path=/api/latex; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${secure}`;
+    const lifetime = clear ? '; Max-Age=0' : remember ? `; Max-Age=${SESSION_TTL_SECONDS}` : '';
+    return `${COOKIE_NAME}=${cookieValue}; Path=/api/latex; HttpOnly; SameSite=Strict${lifetime}${secure}`;
 }

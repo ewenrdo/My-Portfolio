@@ -253,6 +253,38 @@ export function parseLatex(source = '') {
     return blocks;
 }
 
+function findDocumentCommand(source, command, start = 0) {
+    const expression = command === 'begin'
+        ? /\\begin\s*\{\s*document\s*\}/g
+        : /\\end\s*\{\s*document\s*\}/g;
+    expression.lastIndex = start;
+    let match;
+    while ((match = expression.exec(source)) !== null) {
+        if (!isCommented(source, match.index)) return match;
+    }
+    return null;
+}
+
+export function parseLatexDocument(source = '') {
+    const begin = findDocumentCommand(source, 'begin');
+    if (!begin) {
+        return { preamble: '', blocks: parseLatex(source), suffix: '' };
+    }
+
+    const bodyStart = begin.index + begin[0].length;
+    const end = findDocumentCommand(source, 'end', bodyStart);
+    const bodyEnd = end ? end.index : source.length;
+    return {
+        preamble: source.slice(0, bodyStart),
+        blocks: parseLatex(source.slice(bodyStart, bodyEnd)),
+        suffix: end ? source.slice(end.index) : '',
+    };
+}
+
+export function serializeLatexDocument(document = {}) {
+    return `${document.preamble || ''}${serializeLatex(document.blocks || [])}${document.suffix || ''}`;
+}
+
 export function serializeBlock(block) {
     if (!block || block.type === 'raw' || !block.command) return block?.source || '';
     if (!block.changed && block.source) return block.source;
