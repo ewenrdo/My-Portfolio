@@ -136,26 +136,23 @@
 
 -------
 
+## MESURES
 
+- **9 novembre (S0)** - cf. bilan de sèche 1 (biaisées)
+- **30 novembre (début S4)**
+  - Tour de taille : 70cm (creux, partie la plus fine)
+  - Tour de taille : 73cm (nombril)
+  - Tour de poitrine : 90cm (ligne tétons)
+  - Tour de cuisses : 46.3cm (partie la plus épaisse, droite)
+  - Tour de bras : 28cm (partie la plus épaisse, gauche)
+  --> il semble évident qu'il y a une différence de mesure avec le S0 (fin de sèche). 30 nov fait foi.
+  - Pli adipeux abdomen (2 cm à gauche du nombril) : 19 mm 
+  - Pli adipeux supra-iliaque (au niveau de la crête iliaque) : 10 mm
+  - Pli adipeux cuisse (vertical, milieu de la cuisse) : 19 mm - 15mm - 15mm (moyenne 16.3 mm)
+  (idem plis)
 
-
-30 nov
-
-- Tour de taille : 70cm (creux, partie la plus fine)
-- Tour de taille : 73cm (nombril)
-- Tour de poitrine : 90cm (ligne tétons)
-- Tour de cuisses : 46.3cm (partie la plus épaisse, droite)
-- Tour de bras : 28cm (partie la plus épaisse, gauche)
---> il semble évident qu'il y a une différence de mesure avec le S0 (fin de sèche). 30 nov fait foi.
-- Pli adipeux abdomen (2 cm à gauche du nombril) : 19 mm 
-- Pli adipeux supra-iliaque (au niveau de la crête iliaque) : 10 mm
-- Pli adipeux cuisse (vertical, milieu de la cuisse) : 19 mm - 15mm - 15mm (moyenne 16.3 mm)
-(idem plis)
-
-
-Indications de mesures :
+Indications des mesures :
 - Mesures prises à gauche, 30 minutes après petit déjeuner.
 - Pli Abdominal : À 2cm à gauche du nombril. Pincer un pli **vertical** de peau et de tissu adipeux. 
 - Pli Supra-iliaque : Juste au-dessus de la crête iliaque (l'os de la hanche gauche), sur la ligne du flanc (en diagonale donc). Pincer un pli diagonal (45°).
 - Pli Cuisse : Sur la face antérieure gauche, à mi-distance entre le pli de l'aine et le sommet de la rotule. Être assis au bord d'une chaise pour relâcher totalement le quadriceps. 
-
