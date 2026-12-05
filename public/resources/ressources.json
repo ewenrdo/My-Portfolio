@@ -1352,8 +1352,16 @@
                                 "path": "https://ewenrdo.github.io/dl-mathinfo-vault/lessons/dl3_lmath_info/pr5/chap3/chap3.pdf",
                                 "credits": "Ewen Rodrigues de Oliveira, basé sur les cours de l'Université Paris Cité et le polycopié de Alessandro Zilio.",
                                 "title": "Chapitre 3 : Fonctions de répartition et variables aléatoires",
-                                "date": "2026-09-24",
+                                "date": "2026-10-08",
                                 "slug": "proba-5-chapitre-3-fonctions-de-repartition-et-variables-aleatoires"
+                            },
+                            {
+                                "name": "chap4.pdf",
+                                "path": "https://ewenrdo.github.io/dl-mathinfo-vault/lessons/dl3_lmath_info/pr5/chap4/chap4.pdf",
+                                "credits": "Ewen Rodrigues de Oliveira, basé sur les cours de l'Université Paris Cité et le polycopié de Alessandro Zilio.",
+                                "title": "Chapitre 4 : Lois jointes et indépendance",
+                                "date": "2026-12-05",
+                                "slug": "proba-5-chapitre-4-lois-jointes-et-independance"
                             }
                         ]
                     },
