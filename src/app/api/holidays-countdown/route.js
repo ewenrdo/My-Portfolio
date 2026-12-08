@@ -1,5 +1,5 @@
-const TARGET_DATE = '2026-12-10';
-const TARGET_TIME = '12:45:00';
+const TARGET_DATE = '2026-12-11';
+const TARGET_TIME = '12:15:00';
 const TARGET_ISO = `${TARGET_DATE}T${TARGET_TIME}+01:00`;
 const TARGET_TIMESTAMP = new Date(TARGET_ISO).getTime();
 
