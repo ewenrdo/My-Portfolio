@@ -34,42 +34,42 @@ function Home() {
             period: "Juillet 2025 - Août 2026",
             title: "Notre-Dame de Paris",
             meta: "Bénévole d'accueil",
-            text: "Accueil, médiation et relation au public dans un lieu emblématique, avec une vraie exigence d'écoute et de patience."
+            text: "Accueil, médiation et relation au public dans un lieu culturel et cultuel."
         },
         {
             status: "past",
             period: "Février 2023 - Décembre 2025",
             title: "Wybz.Fr",
             meta: "Fondateur",
-            text: "Création de sites web responsables, éco-conçus et pensés pour être utiles, rapides et accessibles."
+            text: "Création de sites web responsables, éco-conçus avec un focus sur l'ergonomie et l'UX."
         },
         {
             status: "past",
             period: "Octobre 2024 - Décembre 2025",
             title: "Pépite Creaj IDF",
             meta: "Étudiant-entrepreneur",
-            text: "Un cadre pour faire grandir Wybz.Fr, confronter l’idée au réel et apprendre à l’échelle d’un projet."
+            text: ""
         },
         {
             status: "past",
             period: "Juin 2025",
             title: "Stage d'observation",
             meta: "Mathématiques au lycée Gustave Monod",
-            text: "Découverte du métier d’enseignant, immersion pédagogique et regard concret sur la transmission."
+            text: "Découverte du métier d’enseignant, immersion pédagogique et questionnement sur la pédagogie."
         },
         {
             status: "past",
             period: "Janvier 2023 - Juin 2024",
             title: "CSN Monod",
             meta: "Président",
-            text: "Co-organisation de projets solidaires, sportifs et citoyens, avec un rôle de coordination réel."
+            text: "Organisation et coordination de projets solidaires, sportifs et citoyens",
         },
         {
             status: "past",
             period: "Juin 2022",
             title: "Service National Universel",
-            meta: "Point de départ collectif",
-            text: "Une première expérience structurante autour du collectif, du service et du sens des responsabilités."
+            meta: "Point de départ",
+            text: "Premier pas dans le monde associatif et de l'engagement"
         }
     ];
 
