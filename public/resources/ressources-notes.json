@@ -24,15 +24,6 @@
                 "title": "Besoins du cochon d'inde",
                 "credits": "Ewen Rodrigues de Oliveira",
                 "date": "2026-08-28"
-            },
-            {
-                "name": "alimentation",
-                "slug": "alimentation-cochon-dinde",
-                "type": "link",
-                "path": "https://ewenrdo.fr/alimentation-cobaye",
-                "title": "Alimentation du cochon d'inde",
-                "credits": "Ewen Rodrigues de Oliveira",
-                "date": "2026-08-30"
             }
         ]
     },
