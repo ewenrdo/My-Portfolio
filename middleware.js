@@ -5,6 +5,10 @@ export function middleware(request) {
         return NextResponse.next();
     }
 
+    if (request.nextUrl.pathname.startsWith('/mocks/ics/')) {
+        return NextResponse.next();
+    }
+
     const url = request.nextUrl.clone();
     url.pathname = '/timetable';
     return NextResponse.rewrite(url);

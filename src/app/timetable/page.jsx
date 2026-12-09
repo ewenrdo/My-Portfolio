@@ -114,8 +114,8 @@ export default function TimetablePage() {
     const [track, setTrack] = useState('CRYPTO');
     const [activeCodes, setActiveCodes] = useState(() => getTrackCourses('CRYPTO'));
     const [events, setEvents] = useState([]);
-    const [weekStart, setWeekStart] = useState(() => getMonday(new Date()));
-    const [selectedDay, setSelectedDay] = useState(Math.min(5, Math.max(0, new Date().getDay() - 1)));
+    const [weekStart, setWeekStart] = useState(() => new Date(2026, 8, 7));
+    const [selectedDay, setSelectedDay] = useState(0);
     const [modalOpen, setModalOpen] = useState(false);
     const [preview, setPreview] = useState(false);
     const [initialized, setInitialized] = useState(false);
@@ -129,6 +129,12 @@ export default function TimetablePage() {
         updateViewport();
         media.addEventListener('change', updateViewport);
         return () => media.removeEventListener('change', updateViewport);
+    }, []);
+
+    useEffect(() => {
+        const now = new Date();
+        setWeekStart(getMonday(now));
+        setSelectedDay(Math.min(5, Math.max(0, now.getDay() - 1)));
     }, []);
 
     useEffect(() => {
