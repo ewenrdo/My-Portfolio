@@ -8,19 +8,6 @@ import DockNav from '../assets/components/DockNav';
 function Home() {
     const [showAllExperiences, setShowAllExperiences] = useState(false);
 
-    const highlights = [
-        {
-            label: "Actuel",
-            title: "Double licence Maths & Informatique",
-            text: "J’avance entre logique, rigueur et création. Mon quotidien mélange cours, autonomie et projets concrets."
-        },
-        {
-            label: "En paralèle",
-            title: "Sport & rédaction de cours",
-            text: "J'essaie de garder un équilibre entre sport, écriture et apprentissage, pour ne pas me laisser enfermer dans un seul domaine."
-        }
-    ];
-
     const experiences = [
         {
             status: "current",
@@ -165,28 +152,13 @@ function Home() {
                     </section>
 
                     <section className="experience-mosaic">
-                        <div className="experience-orbit">
-                            <div className="orbit-core">
-                                <span>Parcours</span>
-                                <strong>Maths · Tech · Engagement</strong>
-                            </div>
-                        </div>
-
-                        {highlights.map((item, index) => (
-                            <article className={`experience-card card-${index + 1}`} key={item.title}>
-                                <span className="card-label">{item.label}</span>
-                                <h2>{item.title}</h2>
-                                <p>{item.text}</p>
-                            </article>
-                        ))}
 
                         <article className="experience-card card-side">
                             <div className="card-side-copy">
-                                <span className="card-label">Fil rouge</span>
-                                <h2>Mes expériences, en lecture directe</h2>
+                                <span className="card-label">CV</span>
+                                <h2>Mes expériences</h2>
                                 <p>
-                                    Le fil rouge est simple: comprendre, structurer, agir et transmettre. Voici les étapes qui composent
-                                    mon parcours, en quelques mots.
+                                    J'essaie bien humblement d'apprendre autant que je peux, dans le plus de domaines possibles.
                                 </p>
                                 <div className="card-side-social">
                                     <Link href="https://www.linkedin.com/in/ewen-rodrigues-de-oliveira-500736267/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn">
@@ -218,7 +190,7 @@ function Home() {
                                     className="experience-thread-toggle"
                                     onClick={() => setShowAllExperiences((value) => !value)}
                                 >
-                                    {showAllExperiences ? 'Réduire le fil rouge' : 'Déployer toutes les expériences'}
+                                    {showAllExperiences ? 'Voir moins' : 'Voir tout'}
                                     <i className={`fas fa-chevron-${showAllExperiences ? 'up' : 'down'}`} />
                                 </button>
                             )}
