@@ -2495,13 +2495,6 @@
         ]
     },
     {
-        "path": "https://www.ewenrdo.fr/visio-calendar",
-        "name": "Calendrier des visios",
-        "type": "link",
-        "date": "2026-10-20",
-        "slug": "visio-calendar"
-    },
-    {
         "path": "https://www.ewenrdo.fr/advent",
         "name": "Calendrier de l'Avent",
         "type": "link",
