@@ -110,7 +110,7 @@
                     {
                         "name": "repo_lean",
                         "type": "link",
-                        "path": "https://github.com/ewenrdo/Lean-S2-UPC",
+                        "path": "https://github.com/ewenrdo/dl-mathinfo-tp",
                         "credits": "Ewen Rodrigues de Oliveira. Riccardo Brasca.",
                         "title": "TP de Lean complétés",
                         "date": "2026-08-09",
@@ -1912,7 +1912,7 @@
                             {
                                 "name": "repo_tp_c4",
                                 "type": "link",
-                                "path": "https://github.com/ewenrdo/UPC-TP-C",
+                                "path": "https://github.com/ewenrdo/dl-mathinfo-tp",
                                 "credits": "Ewen Rodrigues de Oliveira. Juliusz Chroboczek.",
                                 "title": "TP de C complétés",
                                 "date": "2026-08-09",
@@ -2158,7 +2158,7 @@
                                     {
                                         "name": "codes-tp",
                                         "type": "link",
-                                        "path": "github.com/ewenrdo/dl-mathinfo-pf5-tp",
+                                        "path": "https://github.com/ewenrdo/dl-mathinfo-tp",
                                         "credits": "Ewen Rodrigues de Oliveira.",
                                         "title": "Codes sources des TP",
                                         "date": "2026-09-08",
