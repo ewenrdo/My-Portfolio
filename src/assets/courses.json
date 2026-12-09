@@ -1,0 +1,93 @@
+[
+  {
+    "code": "AL6",
+    "name": "Algèbre (ou Analyse II selon la répartition S5/S6)",
+    "color": "#4f46e5",
+    "icsUrl": "/mocks/ics/AL6.ics",
+    "category": "tronc_commun"
+  },
+  {
+    "code": "SP6",
+    "name": "Statistiques et probabilités",
+    "color": "#0891b2",
+    "icsUrl": "/mocks/ics/SP6.ics",
+    "category": "tronc_commun"
+  },
+  {
+    "code": "BD6",
+    "name": "Bases de données (ou Algorithmique / Compilation)",
+    "color": "#059669",
+    "icsUrl": "/mocks/ics/BD6.ics",
+    "category": "tronc_commun"
+  },
+  {
+    "code": "ANG6",
+    "name": "Anglais",
+    "color": "#d97706",
+    "icsUrl": "/mocks/ics/ANG6.ics",
+    "category": "tronc_commun"
+  },
+  {
+    "code": "AP6",
+    "name": "Analyse et probabilités",
+    "color": "#7c3aed",
+    "icsUrl": "/mocks/ics/AP6.ics",
+    "category": "specifique_math"
+  },
+  {
+    "code": "PR6",
+    "name": "Programmation réseaux",
+    "color": "#dc2626",
+    "icsUrl": "/mocks/ics/PR6.ics",
+    "category": "specifique_info"
+  },
+  {
+    "code": "FH6",
+    "name": "Fonctions holomorphes",
+    "color": "#c026d3",
+    "icsUrl": "/mocks/ics/FH6.ics",
+    "category": "option_math"
+  },
+  {
+    "code": "GAE6",
+    "name": "Géométrie affine et euclidienne",
+    "color": "#9333ea",
+    "icsUrl": "/mocks/ics/GAE6.ics",
+    "category": "option_math"
+  },
+  {
+    "code": "CP6",
+    "name": "Conduite de projet",
+    "color": "#ea580c",
+    "icsUrl": "/mocks/ics/CP6.ics",
+    "category": "option_info"
+  },
+  {
+    "code": "MV6",
+    "name": "Machines virtuelles",
+    "color": "#2563eb",
+    "icsUrl": "/mocks/ics/MV6.ics",
+    "category": "option_info"
+  },
+  {
+    "code": "SI6",
+    "name": "Sécurité informatique",
+    "color": "#be123c",
+    "icsUrl": "/mocks/ics/SI6.ics",
+    "category": "option_info"
+  },
+  {
+    "code": "LS6",
+    "name": "Langage de script",
+    "color": "#4d7c0f",
+    "icsUrl": "/mocks/ics/LS6.ics",
+    "category": "option_info"
+  },
+  {
+    "code": "PW6",
+    "name": "Programmation web",
+    "color": "#0f766e",
+    "icsUrl": "/mocks/ics/PW6.ics",
+    "category": "option_info"
+  }
+]
