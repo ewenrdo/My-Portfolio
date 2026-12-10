@@ -392,7 +392,9 @@ export default function TimetablePage() {
                     </button>
                 </div>
             </header>
-            <Link href="/" className="timetable-home-floating" aria-label="Retour à l’accueil" title="Retour à l’accueil">🏠</Link>
+            <Link href="/" className="timetable-home-floating" aria-label="Retour à l’accueil" title="Retour à l’accueil">
+                <i className="fas fa-home" aria-hidden="true" />
+            </Link>
 
             {preview && (
                 <div className="timetable-preview" role="status">
