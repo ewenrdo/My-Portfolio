@@ -339,6 +339,25 @@ export default function TimetablePage() {
         });
     }
 
+    function changeDay(amount) {
+        const nextDay = selectedDay + amount;
+        if (nextDay < 0) {
+            setSelectedDay(DAYS.length - 1);
+            changeWeek(-1);
+        } else if (nextDay >= DAYS.length) {
+            setSelectedDay(0);
+            changeWeek(1);
+        } else {
+            setSelectedDay(nextDay);
+        }
+    }
+
+    function showToday() {
+        const now = new Date();
+        setWeekStart(getMonday(now));
+        setSelectedDay(Math.min(DAYS.length - 1, Math.max(0, now.getDay() - 1)));
+    }
+
     return (
         <main className="timetable-page">
             <header className="timetable-toolbar">
@@ -353,10 +372,7 @@ export default function TimetablePage() {
                         focusReturnRef.current = event.currentTarget;
                         setModalOpen(true);
                     }}>
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z" />
-                            <path d="m19.4 13.5 1.1.9-1.6 2.8-1.4-.5a7.8 7.8 0 0 1-1.4.8l-.3 1.5h-3.2l-.3-1.5a7.8 7.8 0 0 1-1.4-.8l-1.4.5-1.6-2.8 1.1-.9a7 7 0 0 1 0-1.6l-1.1-.9 1.6-2.8 1.4.5a7.8 7.8 0 0 1 1.4-.8l.3-1.5h3.2l.3 1.5a7.8 7.8 0 0 1 1.4.8l1.4-.5 1.6 2.8-1.1.9a7 7 0 0 1 0 1.6Z" />
-                        </svg>
+                        <i className="fas fa-cog" aria-hidden="true" />
                     </button>
                     <button type="button" className="timetable-button timetable-share-button" onClick={makeShareLink}>
                         <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -380,10 +396,16 @@ export default function TimetablePage() {
             <section className="timetable-calendar" aria-label="Calendrier hebdomadaire">
                 <div className="timetable-calendar-head">
                     <div className="timetable-week-navigation">
-                        <button type="button" className="timetable-icon-button" aria-label="Semaine précédente" onClick={() => changeWeek(-1)}>‹</button>
-                        <h2>{formatWeek(weekStart)}</h2>
-                        <button type="button" className="timetable-icon-button" aria-label="Semaine suivante" onClick={() => changeWeek(1)}>›</button>
-                        <button type="button" className="timetable-button is-secondary" onClick={() => setWeekStart(getMonday(new Date()))}>Aujourd’hui</button>
+                        <button type="button" className="timetable-icon-button" aria-label={isMobile ? 'Jour précédent' : 'Semaine précédente'} title={isMobile ? 'Jour précédent' : 'Semaine précédente'} onClick={() => isMobile ? changeDay(-1) : changeWeek(-1)}>
+                            <i className="fas fa-chevron-left" aria-hidden="true" />
+                        </button>
+                        <h2>{isMobile
+                            ? days[selectedDay].toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
+                            : formatWeek(weekStart)}</h2>
+                        <button type="button" className="timetable-icon-button" aria-label={isMobile ? 'Jour suivant' : 'Semaine suivante'} title={isMobile ? 'Jour suivant' : 'Semaine suivante'} onClick={() => isMobile ? changeDay(1) : changeWeek(1)}>
+                            <i className="fas fa-chevron-right" aria-hidden="true" />
+                        </button>
+                        <button type="button" className="timetable-button is-secondary" onClick={showToday}>Aujourd’hui</button>
                     </div>
                     <div className="timetable-mobile-days" role="tablist" aria-label="Choisir un jour">
                         {days.map((date, index) => (
