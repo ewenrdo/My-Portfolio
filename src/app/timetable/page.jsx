@@ -9,13 +9,43 @@ const DAYS = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
 const DAY_NAMES = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
 const START_HOUR = 8;
 const END_HOUR = 18;
-const COMMON_CODES = courses.filter((course) => course.category === 'tronc_commun').map((course) => course.code);
 const TRACKS = ['CRYPTO', 'DATA', 'LIBRE'];
 
 function getTrackCourses(track) {
-    if (track === 'CRYPTO') return [...COMMON_CODES, 'AP6'];
-    if (track === 'DATA') return [...COMMON_CODES, 'PR6'];
-    return courses.map((course) => course.code);
+    if (track === 'CRYPTO') return ['PR6', 'CR6', 'SI6', 'AC6', 'LO6'];
+    if (track === 'DATA') return ['BD6', 'LO6', 'OP6', 'ST6'];
+    return ['GAS6', 'AC6', 'LO6'];
+}
+
+function layoutOverlappingEvents(dayEvents) {
+    const sorted = [...dayEvents].sort((first, second) => first.start - second.start || second.end - first.end);
+    const positioned = [];
+    let cluster = [];
+    let clusterEnd = null;
+
+    function assignCluster() {
+        if (!cluster.length) return;
+        const laneEnds = [];
+        const assigned = cluster.map((event) => {
+            let lane = laneEnds.findIndex((end) => end <= event.start);
+            if (lane === -1) lane = laneEnds.length;
+            laneEnds[lane] = event.end;
+            return { event, lane };
+        });
+        assigned.forEach(({ event, lane }) => positioned.push({ ...event, lane, laneCount: laneEnds.length }));
+    }
+
+    sorted.forEach((event) => {
+        if (cluster.length && event.start >= clusterEnd) {
+            assignCluster();
+            cluster = [];
+            clusterEnd = null;
+        }
+        cluster.push(event);
+        clusterEnd = clusterEnd ? new Date(Math.max(clusterEnd, event.end)) : event.end;
+    });
+    assignCluster();
+    return positioned;
 }
 
 function getMonday(date) {
@@ -104,6 +134,17 @@ function getVideoLink(event) {
     }
 }
 
+function getResourceLink(event) {
+    const value = event?.course?.resourceUrl;
+    if (!value) return null;
+    try {
+        const url = new URL(value, window.location.origin);
+        return ['http:', 'https:'].includes(url.protocol) ? url.href : null;
+    } catch {
+        return null;
+    }
+}
+
 function formatWeek(date) {
     const end = new Date(date);
     end.setDate(date.getDate() + 5);
@@ -120,8 +161,12 @@ export default function TimetablePage() {
     const [preview, setPreview] = useState(false);
     const [initialized, setInitialized] = useState(false);
     const [shareUrl, setShareUrl] = useState('');
+    const [shareOpen, setShareOpen] = useState(false);
+    const [copyStatus, setCopyStatus] = useState('');
     const [notice, setNotice] = useState('');
     const [isMobile, setIsMobile] = useState(false);
+    const [searchTerm, setSearchTerm] = useState('');
+    const [selectedEvent, setSelectedEvent] = useState(null);
 
     useEffect(() => {
         const media = window.matchMedia('(max-width: 700px)');
@@ -207,11 +252,24 @@ export default function TimetablePage() {
         setNotice('Votre emploi du temps par défaut est enregistré.');
     }
 
+    async function copyShareLink(url) {
+        try {
+            if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
+            await navigator.clipboard.writeText(url);
+            setCopyStatus('Lien copié dans le presse-papiers.');
+        } catch {
+            setCopyStatus('La copie automatique est indisponible : sélectionnez le lien pour le copier.');
+        }
+    }
+
     function makeShareLink() {
         const url = new URL('/timetable', window.location.origin);
         url.searchParams.set('courses', activeCodes.join(','));
         url.searchParams.set('track', track);
         setShareUrl(url.toString());
+        setShareOpen(true);
+        setCopyStatus('Copie du lien…');
+        copyShareLink(url.toString());
     }
 
     function changeWeek(amount) {
@@ -244,17 +302,6 @@ export default function TimetablePage() {
                     <button type="button" className="timetable-button" onClick={saveConfiguration}>Définir comme mon emploi du temps par défaut</button>
                 </div>
             )}
-            {shareUrl && (
-                <div className="timetable-share">
-                    <label htmlFor="timetable-share-url">Lien de partage</label>
-                    <input id="timetable-share-url" readOnly value={shareUrl} onFocus={(event) => event.target.select()} />
-                    <button type="button" className="timetable-button is-secondary" onClick={() => {
-                        navigator.clipboard?.writeText(shareUrl).then(() => setNotice('Lien copié.')).catch(() => setNotice('Sélectionnez le lien pour le copier.'));
-                    }}>Copier</button>
-                    <button type="button" className="timetable-icon-button" aria-label="Fermer le lien de partage" onClick={() => setShareUrl('')}>×</button>
-                </div>
-            )}
-
             <section className="timetable-calendar" aria-label="Calendrier hebdomadaire">
                 <div className="timetable-calendar-head">
                     <div className="timetable-week-navigation">
@@ -280,24 +327,43 @@ export default function TimetablePage() {
                         </div>
                         {displayedDays.map((dayIndex) => {
                             const dayEvents = weekEvents.filter((event) => event.start.getDay() === (dayIndex + 1) % 7);
+                            const positionedEvents = layoutOverlappingEvents(dayEvents);
                             return (
                                 <section className="timetable-day-column" key={DAYS[dayIndex]} aria-label={DAY_NAMES[dayIndex]}>
                                     <h3 className="timetable-day-heading">{DAY_NAMES[dayIndex]} <span>{days[dayIndex].getDate()}</span></h3>
                                     <div className="timetable-day-canvas">
                                         {Array.from({ length: END_HOUR - START_HOUR }, (_, index) => <div className="timetable-hour-line" key={index} />)}
-                                        {dayEvents.map((event) => {
+                                        {positionedEvents.map((event) => {
                                             const minutes = event.start.getHours() * 60 + event.start.getMinutes() - START_HOUR * 60;
                                             const duration = (event.end - event.start) / 60000;
                                             const top = Math.max(0, minutes / 60 * 64);
                                             const height = Math.max(42, Math.min(duration / 60 * 64, 10 * 64 - top));
-                                            const link = getVideoLink(event);
                                             return (
-                                                <article className="timetable-event" key={`${event.course.code}-${event.title}-${event.start.toISOString()}`} style={{ '--course-color': event.course.color, top: `${top}px`, height: `${height}px` }}>
+                                                <article
+                                                    className="timetable-event"
+                                                    key={`${event.course.code}-${event.title}-${event.start.toISOString()}`}
+                                                    role="button"
+                                                    tabIndex={0}
+                                                    aria-label={`${event.course.name}, ${formatTime(event.start)} à ${formatTime(event.end)}. Afficher les détails`}
+                                                    onClick={() => setSelectedEvent(event)}
+                                                    onKeyDown={(keyboardEvent) => {
+                                                        if (keyboardEvent.key === 'Enter' || keyboardEvent.key === ' ') {
+                                                            keyboardEvent.preventDefault();
+                                                            setSelectedEvent(event);
+                                                        }
+                                                    }}
+                                                    style={{
+                                                        '--course-color': event.course.color,
+                                                        top: `${top}px`,
+                                                        height: `${height}px`,
+                                                        left: `calc(${(event.lane * 100) / event.laneCount}% + 3px)`,
+                                                        width: `calc(${100 / event.laneCount}% - 6px)`,
+                                                    }}
+                                                >
                                                     <strong>{event.course.code}</strong>
                                                     <span className="timetable-event-title">{event.title}</span>
                                                     <span>{formatTime(event.start)} – {formatTime(event.end)}</span>
                                                     <span className="timetable-event-location">{event.location}</span>
-                                                    {link && <a className="timetable-join-link" href={link} target="_blank" rel="noopener noreferrer">Rejoindre la visio ↗</a>}
                                                 </article>
                                             );
                                         })}
@@ -316,22 +382,66 @@ export default function TimetablePage() {
                         <button type="button" className="timetable-icon-button timetable-modal-close" aria-label="Fermer la configuration" onClick={() => setModalOpen(false)}>×</button>
                         <span className="timetable-eyebrow">Personnalisation</span>
                         <h2 id="timetable-modal-title">Configurez votre emploi du temps</h2>
-                        <p>Choisissez un parcours de départ puis ajustez librement les matières.</p>
+                        <p>Sélectionnez les options à afficher dans l'emploi du temps</p>
                         <div className="timetable-track-options" role="group" aria-label="Parcours">
                             {TRACKS.map((item) => <button type="button" className={track === item ? 'is-selected' : ''} aria-pressed={track === item} key={item} onClick={() => selectTrack(item)}>{item}</button>)}
                         </div>
+                        <label className="timetable-search">
+                            <span>Rechercher une option</span>
+                            <input type="search" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder="Nom ou code matière" />
+                        </label>
                         <div className="timetable-course-options">
-                            {courses.map((course) => (
+                            {courses.filter((course) => `${course.name} ${course.code}`.toLocaleLowerCase('fr').includes(searchTerm.trim().toLocaleLowerCase('fr'))).map((course) => (
                                 <label key={course.code}>
                                     <input type="checkbox" checked={activeCodes.includes(course.code)} onChange={() => toggleCourse(course.code)} />
                                     <span className="timetable-course-dot" style={{ '--course-color': course.color }} />
-                                    <span><strong>{course.code}</strong> — {course.name}</span>
+                                    <span className="timetable-course-label"><strong>{course.name}</strong><small>{course.code}</small></span>
                                 </label>
                             ))}
+                            {!courses.some((course) => `${course.name} ${course.code}`.toLocaleLowerCase('fr').includes(searchTerm.trim().toLocaleLowerCase('fr'))) && <p className="timetable-no-results">Aucune option trouvée.</p>}
                         </div>
                         <div className="timetable-modal-footer">
                             <button type="button" className="timetable-button is-secondary" onClick={() => setModalOpen(false)}>Annuler</button>
                             <button type="button" className="timetable-button" onClick={saveConfiguration}>Enregistrer mon EDT</button>
+                        </div>
+                    </section>
+                </div>
+            )}
+
+            {shareOpen && (
+                <div className="timetable-modal-backdrop" role="presentation" onMouseDown={(event) => {
+                    if (event.target === event.currentTarget) setShareOpen(false);
+                }}>
+                    <section className="timetable-modal timetable-share-modal" role="dialog" aria-modal="true" aria-labelledby="timetable-share-title">
+                        <button type="button" className="timetable-icon-button timetable-modal-close" aria-label="Fermer le partage" onClick={() => setShareOpen(false)}>×</button>
+                        <span className="timetable-share-emoji" role="img" aria-label="Presse-papiers">📋</span>
+                        <h2 id="timetable-share-title">Partager mon emploi du temps</h2>
+                        <p>{copyStatus || 'Partagez ce lien avec vos camarades.'}</p>
+                        <label className="timetable-share-field" htmlFor="timetable-share-url">Lien de partage</label>
+                        <input id="timetable-share-url" className="timetable-share-input" readOnly value={shareUrl} onFocus={(event) => event.target.select()} onClick={(event) => event.target.select()} />
+                        <div className="timetable-modal-footer">
+                            <button type="button" className="timetable-button is-secondary" onClick={() => setShareOpen(false)}>Fermer</button>
+                            <button type="button" className="timetable-button" onClick={() => copyShareLink(shareUrl)}>Copier le lien</button>
+                        </div>
+                    </section>
+                </div>
+            )}
+
+            {selectedEvent && (
+                <div className="timetable-modal-backdrop" role="presentation" onMouseDown={(event) => {
+                    if (event.target === event.currentTarget) setSelectedEvent(null);
+                }}>
+                    <section className="timetable-modal timetable-event-modal" role="dialog" aria-modal="true" aria-labelledby="timetable-event-title">
+                        <button type="button" className="timetable-icon-button timetable-modal-close" aria-label="Fermer les détails" onClick={() => setSelectedEvent(null)}>×</button>
+                        <span className="timetable-eyebrow">{selectedEvent.course.code}</span>
+                        <h2 id="timetable-event-title">{selectedEvent.course.name}</h2>
+                        <p className="timetable-event-detail-title">{selectedEvent.title}</p>
+                        <p>{selectedEvent.start.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · {formatTime(selectedEvent.start)} – {formatTime(selectedEvent.end)}</p>
+                        {selectedEvent.location && <p><strong>Lieu :</strong> {selectedEvent.location}</p>}
+                        {selectedEvent.description && <p className="timetable-event-description">{selectedEvent.description}</p>}
+                        <div className="timetable-event-links">
+                            {getVideoLink(selectedEvent) && <a className="timetable-button" href={getVideoLink(selectedEvent)} target="_blank" rel="noopener noreferrer">Rejoindre la visio ↗</a>}
+                            {getResourceLink(selectedEvent) && <a className="timetable-button is-secondary" href={getResourceLink(selectedEvent)} target="_blank" rel="noopener noreferrer">Ressources du cours ↗</a>}
                         </div>
                     </section>
                 </div>
