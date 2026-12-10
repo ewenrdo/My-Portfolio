@@ -155,6 +155,7 @@ export default function TimetablePage() {
     const [track, setTrack] = useState('CRYPTO');
     const [activeCodes, setActiveCodes] = useState(() => getTrackCourses('CRYPTO'));
     const [events, setEvents] = useState([]);
+    const [lastSyncedAt, setLastSyncedAt] = useState(null);
     const [weekStart, setWeekStart] = useState(() => new Date(2026, 8, 7));
     const [selectedDay, setSelectedDay] = useState(0);
     const [modalOpen, setModalOpen] = useState(false);
@@ -258,13 +259,17 @@ export default function TimetablePage() {
     useEffect(() => {
         if (!initialized) return;
         let cancelled = false;
+        setLastSyncedAt(null);
         Promise.all(activeCodes.map(async (code) => {
             const course = courses.find((item) => item.code === code);
             const response = await fetch(course.icsUrl);
             if (!response.ok) throw new Error(`Impossible de charger ${course.code}`);
             return parseIcs(await response.text(), course);
         })).then((sets) => {
-            if (!cancelled) setEvents(sets.flat());
+            if (!cancelled) {
+                setEvents(sets.flat());
+                setLastSyncedAt(new Date());
+            }
         }).catch(() => {
             if (!cancelled) {
                 setEvents([]);
@@ -338,20 +343,33 @@ export default function TimetablePage() {
         <main className="timetable-page">
             <header className="timetable-toolbar">
                 <div className="timetable-brand">
-                    <Link href="/" className="timetable-home-link">← Accueil</Link>
                     <div>
                         <span className="timetable-eyebrow">Semestre 6 · {track}</span>
-                        <h1>Mon emploi du temps</h1>
+                        <h1>Emploi du temps</h1>
                     </div>
                 </div>
                 <div className="timetable-actions">
-                    <button type="button" className="timetable-button is-secondary" onClick={(event) => {
+                    <button type="button" className="timetable-config-button" aria-label="Configurer mon EDT" title="Configurer mon EDT" onClick={(event) => {
                         focusReturnRef.current = event.currentTarget;
                         setModalOpen(true);
-                    }}>Configurer mon EDT</button>
-                    <button type="button" className="timetable-button" onClick={makeShareLink}>Partager</button>
+                    }}>
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z" />
+                            <path d="m19.4 13.5 1.1.9-1.6 2.8-1.4-.5a7.8 7.8 0 0 1-1.4.8l-.3 1.5h-3.2l-.3-1.5a7.8 7.8 0 0 1-1.4-.8l-1.4.5-1.6-2.8 1.1-.9a7 7 0 0 1 0-1.6l-1.1-.9 1.6-2.8 1.4.5a7.8 7.8 0 0 1 1.4-.8l.3-1.5h3.2l.3 1.5a7.8 7.8 0 0 1 1.4.8l1.4-.5 1.6 2.8-1.1.9a7 7 0 0 1 0 1.6Z" />
+                        </svg>
+                    </button>
+                    <button type="button" className="timetable-button timetable-share-button" onClick={makeShareLink}>
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <circle cx="18" cy="5" r="3" />
+                            <circle cx="6" cy="12" r="3" />
+                            <circle cx="18" cy="19" r="3" />
+                            <path d="m8.7 10.7 6.6-4.4M8.7 13.3l6.6 4.4" />
+                        </svg>
+                        <span>Partager</span>
+                    </button>
                 </div>
             </header>
+            <Link href="/" className="timetable-home-floating" aria-label="Retour à l’accueil" title="Retour à l’accueil">🏠</Link>
 
             {preview && (
                 <div className="timetable-preview" role="status">
@@ -490,16 +508,19 @@ export default function TimetablePage() {
                 }}>
                     <section className="timetable-modal timetable-event-modal" ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="timetable-event-title">
                         <button type="button" className="timetable-icon-button timetable-modal-close" aria-label="Fermer les détails" onClick={() => setSelectedEvent(null)}>×</button>
-                        <span className="timetable-eyebrow">{selectedEvent.course.code}</span>
+                        <span className="timetable-event-code" style={{ '--course-color': selectedEvent.course.color }}>{selectedEvent.course.code}</span>
                         <h2 id="timetable-event-title">{selectedEvent.course.name}</h2>
                         <p className="timetable-event-detail-title">{selectedEvent.title}</p>
                         <p>{selectedEvent.start.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · {formatTime(selectedEvent.start)} – {formatTime(selectedEvent.end)}</p>
                         {selectedEvent.location && <p><strong>Lieu :</strong> {selectedEvent.location}</p>}
                         {selectedEvent.description && <p className="timetable-event-description">{selectedEvent.description}</p>}
                         <div className="timetable-event-links">
-                            {getVideoLink(selectedEvent) && <a className="timetable-button" href={getVideoLink(selectedEvent)} target="_blank" rel="noopener noreferrer">Rejoindre la visio ↗</a>}
+                            {getVideoLink(selectedEvent) && <a className="timetable-button is-visio" style={{ '--course-color': selectedEvent.course.color }} href={getVideoLink(selectedEvent)} target="_blank" rel="noopener noreferrer">Rejoindre la visio ↗</a>}
                             {getResourceLink(selectedEvent) && <a className="timetable-button is-secondary" href={getResourceLink(selectedEvent)} target="_blank" rel="noopener noreferrer">Ressources du cours ↗</a>}
                         </div>
+                        <small className="timetable-last-synced">
+                            Dernière synchronisation : {lastSyncedAt ? lastSyncedAt.toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : 'en cours'}
+                        </small>
                     </section>
                 </div>
             )}
