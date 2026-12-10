@@ -198,16 +198,50 @@
         text-align: center;
         text-transform: capitalize;
     }
+}
 
-    .timetable-button {
-        position: absolute;
-        right: 0;
-        margin-left: 0;
+.timetable-calendar-controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+}
+
+.timetable-view-switch {
+    display: flex;
+    gap: 0.15rem;
+    padding: 0.2rem;
+    border: 1px solid #e3e7ef;
+    border-radius: 0.8rem;
+    background: #f5f6fa;
+
+    .timetable-icon-button {
+        width: 2rem;
+        height: 2rem;
+        border-color: transparent;
+        background: transparent;
+        font-size: 1rem;
+        transition: background-color 140ms ease, box-shadow 140ms ease;
+
+        &:hover,
+        &:focus-visible {
+            background: #fff;
+        }
+
+        &.is-selected {
+            border-color: #e3e7ef;
+            background: #fff;
+            box-shadow: 0 1px 3px rgba(23, 32, 51, 0.1);
+        }
     }
 }
 
 .timetable-mobile-days {
     display: none;
+
+    &.is-visible {
+        display: grid;
+    }
 }
 
 .timetable-grid-scroll {
@@ -688,11 +722,6 @@
             flex: 1;
             font-size: 0.76rem;
         }
-
-        .timetable-button {
-            position: static;
-            margin-left: 0;
-        }
     }
 
     .timetable-home-floating {
@@ -703,8 +732,10 @@
     }
 
     .timetable-mobile-days {
-        display: grid;
         grid-template-columns: repeat(6, minmax(0, 1fr));
+        width: 100%;
+        max-width: 34rem;
+        align-self: center;
         gap: 0.3rem;
         padding: 0.2rem 0 0.35rem;
 

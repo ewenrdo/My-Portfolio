@@ -168,6 +168,7 @@ export default function TimetablePage() {
     const [copyStatus, setCopyStatus] = useState('');
     const [notice, setNotice] = useState('');
     const [isMobile, setIsMobile] = useState(false);
+    const [viewMode, setViewMode] = useState(null);
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedEvent, setSelectedEvent] = useState(null);
     const dialogRef = useRef(null);
@@ -290,7 +291,8 @@ export default function TimetablePage() {
         date.setDate(weekStart.getDate() + index);
         return date;
     }), [weekStart]);
-    const displayedDays = isMobile
+    const activeView = viewMode || (isMobile ? 'day' : 'week');
+    const displayedDays = activeView === 'day'
         ? [selectedDay]
         : DAYS.map((_, index) => index);
 
@@ -401,18 +403,28 @@ export default function TimetablePage() {
             <section className="timetable-calendar" aria-label="Calendrier hebdomadaire">
                 <div className="timetable-calendar-head">
                     <div className="timetable-week-navigation">
-                        <button type="button" className="timetable-icon-button" aria-label={isMobile ? 'Jour précédent' : 'Semaine précédente'} title={isMobile ? 'Jour précédent' : 'Semaine précédente'} onClick={() => isMobile ? changeDay(-1) : changeWeek(-1)}>
+                        <button type="button" className="timetable-icon-button" aria-label={activeView === 'day' ? 'Jour précédent' : 'Semaine précédente'} title={activeView === 'day' ? 'Jour précédent' : 'Semaine précédente'} onClick={() => activeView === 'day' ? changeDay(-1) : changeWeek(-1)}>
                             <i className="fas fa-chevron-left" aria-hidden="true" />
                         </button>
-                        <h2>{isMobile
+                        <h2>{activeView === 'day'
                             ? days[selectedDay].toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
                             : formatWeek(weekStart)}</h2>
-                        <button type="button" className="timetable-icon-button" aria-label={isMobile ? 'Jour suivant' : 'Semaine suivante'} title={isMobile ? 'Jour suivant' : 'Semaine suivante'} onClick={() => isMobile ? changeDay(1) : changeWeek(1)}>
+                        <button type="button" className="timetable-icon-button" aria-label={activeView === 'day' ? 'Jour suivant' : 'Semaine suivante'} title={activeView === 'day' ? 'Jour suivant' : 'Semaine suivante'} onClick={() => activeView === 'day' ? changeDay(1) : changeWeek(1)}>
                             <i className="fas fa-chevron-right" aria-hidden="true" />
                         </button>
+                    </div>
+                    <div className="timetable-calendar-controls">
+                        <div className="timetable-view-switch" role="group" aria-label="Choisir le mode d’affichage">
+                            <button type="button" className={`timetable-icon-button ${activeView === 'day' ? 'is-selected' : ''}`} aria-label="Vue jour" title="Vue jour" aria-pressed={activeView === 'day'} onClick={() => setViewMode('day')}>
+                                <i className="fas fa-calendar-day" aria-hidden="true" />
+                            </button>
+                            <button type="button" className={`timetable-icon-button ${activeView === 'week' ? 'is-selected' : ''}`} aria-label="Vue semaine" title="Vue semaine" aria-pressed={activeView === 'week'} onClick={() => setViewMode('week')}>
+                                <i className="fas fa-calendar-week" aria-hidden="true" />
+                            </button>
+                        </div>
                         <button type="button" className="timetable-button is-secondary" onClick={showToday}>Aujourd’hui</button>
                     </div>
-                    <div className="timetable-mobile-days" role="tablist" aria-label="Choisir un jour">
+                    <div className={`timetable-mobile-days ${activeView === 'day' ? 'is-visible' : ''}`} role="tablist" aria-label="Choisir un jour">
                         {days.map((date, index) => (
                             <button type="button" role="tab" aria-selected={selectedDay === index} className={selectedDay === index ? 'is-selected' : ''} key={DAYS[index]} onClick={() => setSelectedDay(index)}>
                                 {date.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' })}
