@@ -1,0 +1,12 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//EwenRDO//Timetable Mock//FR
+BEGIN:VEVENT
+UID:IR6-cm-20260911@ewenrdo.fr
+SUMMARY:Initiation à la Recherche — séminaire
+DTSTART;TZID=Europe/Paris:20260911T160000
+DTEND;TZID=Europe/Paris:20260911T180000
+RRULE:FREQ=WEEKLY;BYDAY=FR
+LOCATION:Bibliothèque universitaire, salle de travail 4
+END:VEVENT
+END:VCALENDAR

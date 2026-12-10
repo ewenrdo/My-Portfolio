@@ -1,0 +1,12 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//EwenRDO//Timetable Mock//FR
+BEGIN:VEVENT
+UID:PPA6-cm-20260912@ewenrdo.fr
+SUMMARY:Programmation Python avancée — cours
+DTSTART;TZID=Europe/Paris:20260912T090000
+DTEND;TZID=Europe/Paris:20260912T110000
+RRULE:FREQ=WEEKLY;BYDAY=SA
+LOCATION:Salle informatique 1C, bâtiment Sophie Germain
+END:VEVENT
+END:VCALENDAR

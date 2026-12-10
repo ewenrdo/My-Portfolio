@@ -1,0 +1,21 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//EwenRDO//Timetable Mock//FR
+BEGIN:VEVENT
+UID:CP6-td-20260908@ewenrdo.fr
+SUMMARY:Conduite de projet — atelier
+DTSTART;TZID=Europe/Paris:20260908T160000
+DTEND;TZID=Europe/Paris:20260908T180000
+RRULE:FREQ=WEEKLY;BYDAY=TU
+LOCATION:Salle projet 3, bâtiment Sophie Germain
+END:VEVENT
+BEGIN:VEVENT
+UID:CP6-visio-20260911@ewenrdo.fr
+SUMMARY:Conduite de projet — suivi
+DTSTART;TZID=Europe/Paris:20260911T160000
+DTEND;TZID=Europe/Paris:20260911T170000
+RRULE:FREQ=WEEKLY;BYDAY=FR
+LOCATION:Visioconférence
+DESCRIPTION:Rejoindre la réunion Teams : https://teams.microsoft.com/l/meetup-join/cp6-demo
+END:VEVENT
+END:VCALENDAR
