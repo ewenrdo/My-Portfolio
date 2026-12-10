@@ -190,6 +190,29 @@
     position: relative;
     justify-content: center;
 
+    .timetable-icon-button {
+        flex: 0 0 2.5rem;
+        width: 2.5rem;
+        height: 2.5rem;
+        border-color: #d8deea;
+        border-radius: 50%;
+        background: #fff;
+        box-shadow: 0 1px 3px rgba(23, 32, 51, 0.08);
+        transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease, transform 140ms ease;
+
+        &:hover {
+            transform: translateY(-1px);
+            border-color: #c9cff7;
+            background: #eef0ff;
+            box-shadow: 0 3px 8px rgba(52, 70, 179, 0.14);
+        }
+
+        &:focus-visible {
+            outline: 2px solid #3446b3;
+            outline-offset: 2px;
+        }
+    }
+
     h2 {
         min-width: 16rem;
         margin: 0;
@@ -238,9 +261,44 @@
 
 .timetable-mobile-days {
     display: none;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    width: 100%;
+    max-width: 34rem;
+    align-self: center;
+    gap: 0.3rem;
+    padding: 0.2rem 0 0.35rem;
 
     &.is-visible {
         display: grid;
+    }
+
+    button {
+        min-height: 2.35rem;
+        padding: 0.4rem 0.15rem;
+        border: 1px solid transparent;
+        border-radius: 0.65rem;
+        background: transparent;
+        color: #667187;
+        font-size: 0.72rem;
+        text-transform: capitalize;
+        transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+
+        &:hover {
+            border-color: #e3e7ef;
+            background: #f5f6fa;
+        }
+
+        &:focus-visible {
+            outline: 2px solid #3446b3;
+            outline-offset: 2px;
+        }
+
+        &.is-selected {
+            border-color: #c9cff7;
+            background: #eef0ff;
+            color: #3446b3;
+            font-weight: 700;
+        }
     }
 }
 
@@ -732,30 +790,8 @@
     }
 
     .timetable-mobile-days {
-        grid-template-columns: repeat(6, minmax(0, 1fr));
-        width: 100%;
-        max-width: 34rem;
-        align-self: center;
-        gap: 0.3rem;
-        padding: 0.2rem 0 0.35rem;
-
         button {
-            min-height: 2.35rem;
-            padding: 0.4rem 0.15rem;
-            border: 1px solid transparent;
-            border-radius: 0.65rem;
-            background: transparent;
-            color: #667187;
             font-size: 0.68rem;
-            text-transform: capitalize;
-            transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
-
-            &.is-selected {
-                border-color: #c9cff7;
-                background: #eef0ff;
-                color: #3446b3;
-                font-weight: 700;
-            }
         }
     }
 
