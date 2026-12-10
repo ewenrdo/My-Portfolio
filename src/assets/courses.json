@@ -1,5 +1,14 @@
 [
   {
+    "code": "BASE6",
+    "name": "Créneau commun",
+    "color": "#475569",
+    "icsUrl": "/mocks/ics/BASE6.ics",
+    "resourceUrl": null,
+    "category": "tronc_commun",
+    "alwaysDisplayed": true
+  },
+  {
     "code": "AC6",
     "name": "Anneaux et corps",
     "color": "#4f46e5",

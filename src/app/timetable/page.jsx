@@ -10,6 +10,8 @@ const DAY_NAMES = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
 const START_HOUR = 8;
 const END_HOUR = 18;
 const TRACKS = ['CRYPTO', 'DATA', 'LIBRE'];
+const ALWAYS_DISPLAYED_COURSES = courses.filter((course) => course.alwaysDisplayed);
+const SELECTABLE_COURSES = courses.filter((course) => !course.alwaysDisplayed);
 
 function getTrackCourses(track) {
     if (track === 'CRYPTO') return ['PR6', 'CR6', 'SI6', 'AC6', 'LO6'];
@@ -236,7 +238,7 @@ export default function TimetablePage() {
         const sharedCourses = params.get('courses');
         const sharedTrack = params.get('track')?.toUpperCase();
         if (sharedCourses !== null || sharedTrack) {
-            const sharedCodes = (sharedCourses || '').split(',').filter((code) => courses.some((course) => course.code === code));
+            const sharedCodes = (sharedCourses || '').split(',').filter((code) => SELECTABLE_COURSES.some((course) => course.code === code));
             setTrack(TRACKS.includes(sharedTrack) ? sharedTrack : 'LIBRE');
             setActiveCodes(sharedCodes);
             setPreview(true);
@@ -245,7 +247,7 @@ export default function TimetablePage() {
                 const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
                 if (saved && TRACKS.includes(saved.track) && Array.isArray(saved.courses)) {
                     setTrack(saved.track);
-                    setActiveCodes(saved.courses.filter((code) => courses.some((course) => course.code === code)));
+                    setActiveCodes(saved.courses.filter((code) => SELECTABLE_COURSES.some((course) => course.code === code)));
                 } else {
                     setModalOpen(true);
                 }
@@ -260,8 +262,11 @@ export default function TimetablePage() {
         if (!initialized) return;
         let cancelled = false;
         setLastSyncedAt(null);
-        Promise.all(activeCodes.map(async (code) => {
-            const course = courses.find((item) => item.code === code);
+        const coursesToLoad = [
+            ...ALWAYS_DISPLAYED_COURSES,
+            ...activeCodes.map((code) => SELECTABLE_COURSES.find((course) => course.code === code)).filter(Boolean),
+        ];
+        Promise.all(coursesToLoad.map(async (course) => {
             const response = await fetch(course.icsUrl);
             if (!response.ok) throw new Error(`Impossible de charger ${course.code}`);
             return parseIcs(await response.text(), course);
@@ -488,14 +493,14 @@ export default function TimetablePage() {
                             <input type="search" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder="Nom ou code matière" />
                         </label>
                         <div className="timetable-course-options">
-                            {courses.filter((course) => `${course.name} ${course.code}`.toLocaleLowerCase('fr').includes(searchTerm.trim().toLocaleLowerCase('fr'))).map((course) => (
+                            {SELECTABLE_COURSES.filter((course) => `${course.name} ${course.code}`.toLocaleLowerCase('fr').includes(searchTerm.trim().toLocaleLowerCase('fr'))).map((course) => (
                                 <label key={course.code}>
                                     <input type="checkbox" checked={activeCodes.includes(course.code)} onChange={() => toggleCourse(course.code)} />
                                     <span className="timetable-course-dot" style={{ '--course-color': course.color }} />
                                     <span className="timetable-course-label"><strong>{course.name}</strong><small>{course.code}</small></span>
                                 </label>
                             ))}
-                            {!courses.some((course) => `${course.name} ${course.code}`.toLocaleLowerCase('fr').includes(searchTerm.trim().toLocaleLowerCase('fr'))) && <p className="timetable-no-results">Aucune option trouvée.</p>}
+                            {!SELECTABLE_COURSES.some((course) => `${course.name} ${course.code}`.toLocaleLowerCase('fr').includes(searchTerm.trim().toLocaleLowerCase('fr'))) && <p className="timetable-no-results">Aucune option trouvée.</p>}
                         </div>
                         <div className="timetable-modal-footer">
                             <button type="button" className="timetable-button is-secondary" onClick={() => setModalOpen(false)}>Annuler</button>
