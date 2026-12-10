@@ -82,7 +82,7 @@
   {
     "code": "GO6",
     "name": "Initiation au langage Go",
-    "color": "#0891b2",
+    "color": "#0369a1",
     "icsUrl": "/mocks/ics/GO6.ics",
     "resourceUrl": null,
     "category": "option_info"
@@ -122,7 +122,7 @@
   {
     "code": "CAC6",
     "name": "Introduction à la Calculabilité et à la Complexité",
-    "color": "#9333ea",
+    "color": "#6d28d9",
     "icsUrl": "/mocks/ics/CAC6.ics",
     "resourceUrl": null,
     "category": "option_info"
@@ -130,7 +130,7 @@
   {
     "code": "MV6",
     "name": "Machines Virtuelles",
-    "color": "#2563eb",
+    "color": "#1e40af",
     "icsUrl": "/mocks/ics/MV6.ics",
     "resourceUrl": null,
     "category": "option_info"
@@ -146,7 +146,7 @@
   {
     "code": "PPA6",
     "name": "Programmation Python avancée",
-    "color": "#0f766e",
+    "color": "#047857",
     "icsUrl": "/mocks/ics/PPA6.ics",
     "resourceUrl": null,
     "category": "option_info"
@@ -154,7 +154,7 @@
   {
     "code": "SI6",
     "name": "Sécurité Informatique",
-    "color": "#be123c",
+    "color": "#9f1239",
     "icsUrl": "/mocks/ics/SI6.ics",
     "resourceUrl": null,
     "category": "option_info"
@@ -162,7 +162,7 @@
   {
     "code": "LING6",
     "name": "Linguistique",
-    "color": "#7c3aed",
+    "color": "#0e7490",
     "icsUrl": "/mocks/ics/LING6.ics",
     "resourceUrl": null,
     "category": "option_info"

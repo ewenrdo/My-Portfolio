@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import courses from '../../assets/courses.json';
 
@@ -167,6 +167,8 @@ export default function TimetablePage() {
     const [isMobile, setIsMobile] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedEvent, setSelectedEvent] = useState(null);
+    const dialogRef = useRef(null);
+    const focusReturnRef = useRef(null);
 
     useEffect(() => {
         const media = window.matchMedia('(max-width: 700px)');
@@ -181,6 +183,52 @@ export default function TimetablePage() {
         setWeekStart(getMonday(now));
         setSelectedDay(Math.min(5, Math.max(0, now.getDay() - 1)));
     }, []);
+
+    useEffect(() => {
+        const dialogIsOpen = modalOpen || shareOpen || Boolean(selectedEvent);
+        if (!dialogIsOpen) {
+            if (focusReturnRef.current?.isConnected) focusReturnRef.current.focus();
+            focusReturnRef.current = null;
+            return undefined;
+        }
+
+        const dialog = dialogRef.current;
+        if (!dialog) return undefined;
+        const focusableSelector = 'button:not([disabled]), input:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
+        const focusableElements = Array.from(dialog.querySelectorAll(focusableSelector));
+        (focusableElements[0] || dialog).focus();
+
+        function handleDialogKeyDown(event) {
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                setModalOpen(false);
+                setShareOpen(false);
+                setSelectedEvent(null);
+                return;
+            }
+            if (event.key !== 'Tab') return;
+
+            const currentFocusable = Array.from(dialog.querySelectorAll(focusableSelector));
+            if (!currentFocusable.length) {
+                event.preventDefault();
+                dialog.focus();
+                return;
+            }
+
+            const first = currentFocusable[0];
+            const last = currentFocusable[currentFocusable.length - 1];
+            if (event.shiftKey && document.activeElement === first) {
+                event.preventDefault();
+                last.focus();
+            } else if (!event.shiftKey && document.activeElement === last) {
+                event.preventDefault();
+                first.focus();
+            }
+        }
+
+        dialog.addEventListener('keydown', handleDialogKeyDown);
+        return () => dialog.removeEventListener('keydown', handleDialogKeyDown);
+    }, [modalOpen, shareOpen, selectedEvent]);
 
     useEffect(() => {
         const params = new URLSearchParams(window.location.search);
@@ -245,6 +293,11 @@ export default function TimetablePage() {
         setActiveCodes((current) => current.includes(code) ? current.filter((item) => item !== code) : [...current, code]);
     }
 
+    function openEventDetails(event) {
+        focusReturnRef.current = document.activeElement;
+        setSelectedEvent(event);
+    }
+
     function saveConfiguration() {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({ track, courses: activeCodes }));
         setModalOpen(false);
@@ -263,6 +316,7 @@ export default function TimetablePage() {
     }
 
     function makeShareLink() {
+        focusReturnRef.current = document.activeElement;
         const url = new URL('/timetable', window.location.origin);
         url.searchParams.set('courses', activeCodes.join(','));
         url.searchParams.set('track', track);
@@ -291,7 +345,10 @@ export default function TimetablePage() {
                     </div>
                 </div>
                 <div className="timetable-actions">
-                    <button type="button" className="timetable-button is-secondary" onClick={() => setModalOpen(true)}>Configurer mon EDT</button>
+                    <button type="button" className="timetable-button is-secondary" onClick={(event) => {
+                        focusReturnRef.current = event.currentTarget;
+                        setModalOpen(true);
+                    }}>Configurer mon EDT</button>
                     <button type="button" className="timetable-button" onClick={makeShareLink}>Partager</button>
                 </div>
             </header>
@@ -337,7 +394,7 @@ export default function TimetablePage() {
                                             const minutes = event.start.getHours() * 60 + event.start.getMinutes() - START_HOUR * 60;
                                             const duration = (event.end - event.start) / 60000;
                                             const top = Math.max(0, minutes / 60 * 64);
-                                            const height = Math.max(42, Math.min(duration / 60 * 64, 10 * 64 - top));
+                                            const height = Math.max(1, Math.min(duration / 60 * 64, 10 * 64 - top));
                                             return (
                                                 <article
                                                     className="timetable-event"
@@ -345,11 +402,11 @@ export default function TimetablePage() {
                                                     role="button"
                                                     tabIndex={0}
                                                     aria-label={`${event.course.name}, ${formatTime(event.start)} à ${formatTime(event.end)}. Afficher les détails`}
-                                                    onClick={() => setSelectedEvent(event)}
+                                                    onClick={() => openEventDetails(event)}
                                                     onKeyDown={(keyboardEvent) => {
                                                         if (keyboardEvent.key === 'Enter' || keyboardEvent.key === ' ') {
                                                             keyboardEvent.preventDefault();
-                                                            setSelectedEvent(event);
+                                                            openEventDetails(event);
                                                         }
                                                     }}
                                                     style={{
@@ -378,7 +435,7 @@ export default function TimetablePage() {
 
             {modalOpen && (
                 <div className="timetable-modal-backdrop" role="presentation">
-                    <section className="timetable-modal" role="dialog" aria-modal="true" aria-labelledby="timetable-modal-title">
+                    <section className="timetable-modal" ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="timetable-modal-title">
                         <button type="button" className="timetable-icon-button timetable-modal-close" aria-label="Fermer la configuration" onClick={() => setModalOpen(false)}>×</button>
                         <span className="timetable-eyebrow">Personnalisation</span>
                         <h2 id="timetable-modal-title">Configurez votre emploi du temps</h2>
@@ -412,7 +469,7 @@ export default function TimetablePage() {
                 <div className="timetable-modal-backdrop" role="presentation" onMouseDown={(event) => {
                     if (event.target === event.currentTarget) setShareOpen(false);
                 }}>
-                    <section className="timetable-modal timetable-share-modal" role="dialog" aria-modal="true" aria-labelledby="timetable-share-title">
+                    <section className="timetable-modal timetable-share-modal" ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="timetable-share-title">
                         <button type="button" className="timetable-icon-button timetable-modal-close" aria-label="Fermer le partage" onClick={() => setShareOpen(false)}>×</button>
                         <span className="timetable-share-emoji" role="img" aria-label="Presse-papiers">📋</span>
                         <h2 id="timetable-share-title">Partager mon emploi du temps</h2>
@@ -431,7 +488,7 @@ export default function TimetablePage() {
                 <div className="timetable-modal-backdrop" role="presentation" onMouseDown={(event) => {
                     if (event.target === event.currentTarget) setSelectedEvent(null);
                 }}>
-                    <section className="timetable-modal timetable-event-modal" role="dialog" aria-modal="true" aria-labelledby="timetable-event-title">
+                    <section className="timetable-modal timetable-event-modal" ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="timetable-event-title">
                         <button type="button" className="timetable-icon-button timetable-modal-close" aria-label="Fermer les détails" onClick={() => setSelectedEvent(null)}>×</button>
                         <span className="timetable-eyebrow">{selectedEvent.course.code}</span>
                         <h2 id="timetable-event-title">{selectedEvent.course.name}</h2>
