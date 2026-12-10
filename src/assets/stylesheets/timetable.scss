@@ -234,8 +234,6 @@
 .timetable-event {
     position: absolute;
     z-index: 1;
-    right: 3px;
-    left: 3px;
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -247,10 +245,21 @@
     color: #364159;
     font-size: 0.64rem;
     line-height: 1.3;
+    cursor: pointer;
+    transition: filter 140ms ease, box-shadow 140ms ease;
 
     strong {
         color: var(--course-color);
         font-size: 0.72rem;
+    }
+
+    &:hover,
+    &:focus-visible {
+        z-index: 2;
+        filter: saturate(1.2);
+        outline: 2px solid var(--course-color);
+        outline-offset: 1px;
+        box-shadow: 0 3px 12px rgba(23, 32, 51, 0.16);
     }
 }
 
@@ -322,6 +331,31 @@
     }
 }
 
+.timetable-search {
+    display: grid;
+    gap: 0.4rem;
+    margin-bottom: 0.8rem;
+    color: #59657a;
+    font-size: 0.74rem;
+    font-weight: 700;
+
+    input {
+        width: 100%;
+        min-height: 2.7rem;
+        padding: 0.65rem 0.8rem;
+        border: 1px solid #dfe4ed;
+        border-radius: 0.65rem;
+        background: #f9faff;
+        color: #172033;
+        font-size: 0.86rem;
+
+        &:focus {
+            border-color: #6675d2;
+            outline: 3px solid rgba(52, 70, 179, 0.12);
+        }
+    }
+}
+
 .timetable-modal-close {
     position: absolute;
     top: 1rem;
@@ -354,27 +388,72 @@
 .timetable-course-options {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.35rem;
+    gap: 0.55rem;
     min-height: 0;
-    padding: 0.15rem 0.25rem 0.15rem 0;
+    padding: 0.15rem 0.35rem 0.25rem 0;
     overflow-y: auto;
 
     label {
         display: flex;
         align-items: center;
-        gap: 0.5rem;
-        min-height: 2.5rem;
-        padding: 0.35rem 0.5rem;
+        gap: 0.65rem;
+        min-height: 3.65rem;
+        padding: 0.65rem 0.75rem;
         border: 1px solid #edf0f5;
-        border-radius: 0.55rem;
+        border-radius: 0.75rem;
+        background: #fff;
         color: #4a566c;
         cursor: pointer;
-        font-size: 0.72rem;
+        font-size: 0.8rem;
+        transition: border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
+
+        &:hover {
+            border-color: #cbd2e5;
+            background: #fafbff;
+        }
+
+        &:has(input:checked) {
+            border-color: #aab4ef;
+            background: #f5f6ff;
+            box-shadow: inset 0 0 0 1px rgba(52, 70, 179, 0.08);
+        }
     }
 
     input {
+        flex: 0 0 auto;
+        width: 1rem;
+        height: 1rem;
         accent-color: #3446b3;
     }
+}
+
+.timetable-course-label {
+    display: flex;
+    flex: 1;
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.2rem;
+    min-width: 0;
+
+    strong {
+        color: #303b52;
+        line-height: 1.3;
+    }
+
+    small {
+        color: #7a8497;
+        font-size: 0.68rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+    }
+}
+
+.timetable-no-results {
+    grid-column: 1 / -1;
+    margin: 0;
+    padding: 1rem;
+    color: #667187;
+    text-align: center;
 }
 
 .timetable-course-dot {
@@ -383,6 +462,86 @@
     height: 0.65rem;
     border-radius: 50%;
     background: var(--course-color);
+}
+
+.timetable-share-modal {
+    align-items: center;
+    width: min(100%, 34rem);
+    text-align: center;
+
+    h2 {
+        margin: 0.35rem 2rem 0.25rem;
+    }
+
+    > p {
+        min-height: 1.5rem;
+        margin: 0.25rem 0 1rem;
+    }
+}
+
+.timetable-share-emoji {
+    display: grid;
+    place-items: center;
+    width: 4.25rem;
+    height: 4.25rem;
+    border-radius: 1.25rem;
+    background: #eef0ff;
+    font-size: 2.1rem;
+}
+
+.timetable-share-field {
+    width: 100%;
+    margin-bottom: 0.4rem;
+    color: #59657a;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-align: left;
+}
+
+.timetable-share-input {
+    width: 100%;
+    min-width: 0;
+    padding: 0.7rem 0.8rem;
+    border: 1px solid #dfe3ed;
+    border-radius: 0.6rem;
+    background: #f9faff;
+    color: #46516a;
+    font-size: 0.8rem;
+}
+
+.timetable-share-modal .timetable-modal-footer {
+    width: 100%;
+}
+
+.timetable-event-modal {
+    width: min(100%, 36rem);
+
+    .timetable-event-detail-title {
+        color: #303b52;
+        font-size: 0.95rem;
+        font-weight: 700;
+    }
+
+    > p {
+        margin: 0.45rem 0;
+    }
+}
+
+.timetable-event-description {
+    white-space: pre-line;
+}
+
+.timetable-event-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-top: 1rem;
+
+    a {
+        display: inline-flex;
+        align-items: center;
+        text-decoration: none;
+    }
 }
 
 .timetable-modal-footer {
@@ -496,8 +655,6 @@
     }
 
     .timetable-event {
-        right: 2px;
-        left: 2px;
         gap: 0.08rem;
         padding: 0.25rem 0.25rem;
         font-size: 0.58rem;
@@ -514,5 +671,19 @@
 
     .timetable-course-options {
         grid-template-columns: 1fr;
+    }
+
+    .timetable-course-options label {
+        min-height: 3.2rem;
+    }
+
+    .timetable-modal {
+        max-height: 92dvh;
+        padding: 1.25rem 1rem;
+    }
+
+    .timetable-event-links {
+        flex-direction: column;
+        align-items: stretch;
     }
 }
