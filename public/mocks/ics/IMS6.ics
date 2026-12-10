@@ -1,0 +1,12 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//EwenRDO//Timetable Mock//FR
+BEGIN:VEVENT
+UID:IMS6-cm-20260910@ewenrdo.fr
+SUMMARY:Initiation à la Médiation Scientifique — atelier
+DTSTART;TZID=Europe/Paris:20260910T160000
+DTEND;TZID=Europe/Paris:20260910T180000
+RRULE:FREQ=WEEKLY;BYDAY=TH
+LOCATION:Salle des projets, bâtiment Olympe de Gouges
+END:VEVENT
+END:VCALENDAR

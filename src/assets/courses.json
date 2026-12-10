@@ -1,44 +1,26 @@
 [
   {
-    "code": "AL6",
-    "name": "Algèbre (ou Analyse II selon la répartition S5/S6)",
+    "code": "AC6",
+    "name": "Anneaux et corps",
     "color": "#4f46e5",
-    "icsUrl": "/mocks/ics/AL6.ics",
-    "category": "tronc_commun"
-  },
-  {
-    "code": "SP6",
-    "name": "Statistiques et probabilités",
-    "color": "#0891b2",
-    "icsUrl": "/mocks/ics/SP6.ics",
-    "category": "tronc_commun"
-  },
-  {
-    "code": "BD6",
-    "name": "Bases de données (ou Algorithmique / Compilation)",
-    "color": "#059669",
-    "icsUrl": "/mocks/ics/BD6.ics",
-    "category": "tronc_commun"
-  },
-  {
-    "code": "ANG6",
-    "name": "Anglais",
-    "color": "#d97706",
-    "icsUrl": "/mocks/ics/ANG6.ics",
-    "category": "tronc_commun"
-  },
-  {
-    "code": "AP6",
-    "name": "Analyse et probabilités",
-    "color": "#7c3aed",
-    "icsUrl": "/mocks/ics/AP6.ics",
+    "icsUrl": "/mocks/ics/AC6.ics",
+    "resourceUrl": null,
     "category": "specifique_math"
   },
   {
-    "code": "PR6",
-    "name": "Programmation réseaux",
-    "color": "#dc2626",
-    "icsUrl": "/mocks/ics/PR6.ics",
+    "code": "ST6",
+    "name": "Statistiques",
+    "color": "#0891b2",
+    "icsUrl": "/mocks/ics/ST6.ics",
+    "resourceUrl": null,
+    "category": "tronc_commun"
+  },
+  {
+    "code": "OP6",
+    "name": "Optimisation",
+    "color": "#059669",
+    "icsUrl": "/mocks/ics/OP6.ics",
+    "resourceUrl": null,
     "category": "specifique_info"
   },
   {
@@ -46,6 +28,7 @@
     "name": "Fonctions holomorphes",
     "color": "#c026d3",
     "icsUrl": "/mocks/ics/FH6.ics",
+    "resourceUrl": null,
     "category": "option_math"
   },
   {
@@ -53,41 +36,135 @@
     "name": "Géométrie affine et euclidienne",
     "color": "#9333ea",
     "icsUrl": "/mocks/ics/GAE6.ics",
+    "resourceUrl": null,
     "category": "option_math"
   },
   {
-    "code": "CP6",
-    "name": "Conduite de projet",
+    "code": "LO6",
+    "name": "Logique",
+    "color": "#d97706",
+    "icsUrl": "/mocks/ics/LO6.ics",
+    "resourceUrl": null,
+    "category": "tronc_commun"
+  },
+  {
+    "code": "PR6",
+    "name": "Programmation Réseaux",
+    "color": "#dc2626",
+    "icsUrl": "/mocks/ics/PR6.ics",
+    "resourceUrl": null,
+    "category": "specifique_info"
+  },
+  {
+    "code": "BD6",
+    "name": "Bases de Données",
+    "color": "#2563eb",
+    "icsUrl": "/mocks/ics/BD6.ics",
+    "resourceUrl": null,
+    "category": "tronc_commun"
+  },
+  {
+    "code": "GAS6",
+    "name": "Grammaires & Analyse Syntaxique",
+    "color": "#0f766e",
+    "icsUrl": "/mocks/ics/GAS6.ics",
+    "resourceUrl": null,
+    "category": "option_info"
+  },
+  {
+    "code": "CR6",
+    "name": "Cryptographie",
+    "color": "#be123c",
+    "icsUrl": "/mocks/ics/CR6.ics",
+    "resourceUrl": null,
+    "category": "option_math"
+  },
+  {
+    "code": "GO6",
+    "name": "Initiation au langage Go",
+    "color": "#0891b2",
+    "icsUrl": "/mocks/ics/GO6.ics",
+    "resourceUrl": null,
+    "category": "option_info"
+  },
+  {
+    "code": "RU6",
+    "name": "Initiation au langage Rust",
     "color": "#ea580c",
-    "icsUrl": "/mocks/ics/CP6.ics",
+    "icsUrl": "/mocks/ics/RU6.ics",
+    "resourceUrl": null,
+    "category": "option_info"
+  },
+  {
+    "code": "IMS6",
+    "name": "Initiation à la Médiation Scientifique",
+    "color": "#4d7c0f",
+    "icsUrl": "/mocks/ics/IMS6.ics",
+    "resourceUrl": null,
+    "category": "option_math"
+  },
+  {
+    "code": "IR6",
+    "name": "Initiation à la Recherche",
+    "color": "#7c3aed",
+    "icsUrl": "/mocks/ics/IR6.ics",
+    "resourceUrl": null,
+    "category": "option_math"
+  },
+  {
+    "code": "IGL6",
+    "name": "Introduction au Génie Logiciel",
+    "color": "#1d4ed8",
+    "icsUrl": "/mocks/ics/IGL6.ics",
+    "resourceUrl": null,
+    "category": "option_info"
+  },
+  {
+    "code": "CAC6",
+    "name": "Introduction à la Calculabilité et à la Complexité",
+    "color": "#9333ea",
+    "icsUrl": "/mocks/ics/CAC6.ics",
+    "resourceUrl": null,
     "category": "option_info"
   },
   {
     "code": "MV6",
-    "name": "Machines virtuelles",
+    "name": "Machines Virtuelles",
     "color": "#2563eb",
     "icsUrl": "/mocks/ics/MV6.ics",
+    "resourceUrl": null,
+    "category": "option_info"
+  },
+  {
+    "code": "PE6",
+    "name": "Programmation Efficace",
+    "color": "#c2410c",
+    "icsUrl": "/mocks/ics/PE6.ics",
+    "resourceUrl": null,
+    "category": "option_info"
+  },
+  {
+    "code": "PPA6",
+    "name": "Programmation Python avancée",
+    "color": "#0f766e",
+    "icsUrl": "/mocks/ics/PPA6.ics",
+    "resourceUrl": null,
     "category": "option_info"
   },
   {
     "code": "SI6",
-    "name": "Sécurité informatique",
+    "name": "Sécurité Informatique",
     "color": "#be123c",
     "icsUrl": "/mocks/ics/SI6.ics",
+    "resourceUrl": null,
     "category": "option_info"
   },
   {
-    "code": "LS6",
-    "name": "Langage de script",
-    "color": "#4d7c0f",
-    "icsUrl": "/mocks/ics/LS6.ics",
-    "category": "option_info"
-  },
-  {
-    "code": "PW6",
-    "name": "Programmation web",
-    "color": "#0f766e",
-    "icsUrl": "/mocks/ics/PW6.ics",
+    "code": "LING6",
+    "name": "Linguistique",
+    "color": "#7c3aed",
+    "icsUrl": "/mocks/ics/LING6.ics",
+    "resourceUrl": null,
     "category": "option_info"
   }
 ]

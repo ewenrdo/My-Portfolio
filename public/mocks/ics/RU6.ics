@@ -1,0 +1,12 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//EwenRDO//Timetable Mock//FR
+BEGIN:VEVENT
+UID:RU6-cm-20260909@ewenrdo.fr
+SUMMARY:Initiation au langage Rust — cours
+DTSTART;TZID=Europe/Paris:20260909T090000
+DTEND;TZID=Europe/Paris:20260909T110000
+RRULE:FREQ=WEEKLY;BYDAY=WE
+LOCATION:Salle informatique 2A, bâtiment Sophie Germain
+END:VEVENT
+END:VCALENDAR
