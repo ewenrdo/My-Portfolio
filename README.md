@@ -1,6 +1,6 @@
 # Mon portfolio
 
-Vous trouverez ici le code de mon portfolio, fait en React.js en utilisant du SCSS pour le style.
+Vous trouverez ici le code de mon portfolio, fait en Next.js en utilisant du SCSS pour le style.
 
 # Installation et utilisation
 
