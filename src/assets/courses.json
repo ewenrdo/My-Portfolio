@@ -1,9 +1,9 @@
 [
   {
-    "code": "BASE6",
-    "name": "Créneau commun",
+    "code": "DLMI",
+    "name": "DLMI",
     "color": "#475569",
-    "icsUrl": "/mocks/ics/BASE6.ics",
+    "icsUrl": "/mocks/ics/DLMI.ics",
     "resourceUrl": null,
     "category": "tronc_commun",
     "alwaysDisplayed": true
