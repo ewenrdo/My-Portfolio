@@ -2526,12 +2526,5 @@
                 ]
             }
         ]
-    },
-    {
-        "path": "https://www.ewenrdo.fr/advent",
-        "name": "Calendrier de l'Avent",
-        "type": "link",
-        "date": "2026-11-25",
-        "slug": "advent-calendar"
     }
 ]
