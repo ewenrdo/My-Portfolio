@@ -1039,6 +1039,27 @@
         font-size: 0.68rem;
     }
 
+    .timetable-mobile-icon-button {
+        width: 2rem;
+        height: 2rem;
+        min-height: 2rem;
+        justify-content: center;
+        padding: 0;
+
+        span {
+            display: none;
+        }
+    }
+
+    .timetable-propose-button {
+        font-size: 0.9rem;
+    }
+
+    .timetable-share-button svg {
+        width: 1rem;
+        height: 1rem;
+    }
+
     .timetable-preview,
     .timetable-share {
         flex-wrap: wrap;

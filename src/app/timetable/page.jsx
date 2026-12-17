@@ -604,8 +604,25 @@ export default function TimetablePage() {
                         <i className="fas fa-cog" aria-hidden="true" />
                     </button>
                     {isAdmin && <button type="button" className="timetable-button" onClick={() => openEventEditor()}>+ Ajouter</button>}
-                    {!isAdmin && <button type="button" className="timetable-button is-secondary" onClick={() => openProposalForm()}>Proposer un événement</button>}
-                    <button type="button" className="timetable-button timetable-share-button" onClick={makeShareLink}>
+                    {!isAdmin && (
+                        <button
+                            type="button"
+                            className="timetable-button is-secondary timetable-mobile-icon-button timetable-propose-button"
+                            aria-label="Proposer un événement"
+                            title="Proposer un événement"
+                            onClick={() => openProposalForm()}
+                        >
+                            <i className="fas fa-calendar-plus" aria-hidden="true" />
+                            <span>Proposer un événement</span>
+                        </button>
+                    )}
+                    <button
+                        type="button"
+                        className="timetable-button timetable-share-button timetable-mobile-icon-button"
+                        aria-label="Partager mon emploi du temps"
+                        title="Partager mon emploi du temps"
+                        onClick={makeShareLink}
+                    >
                         <svg viewBox="0 0 24 24" aria-hidden="true">
                             <circle cx="18" cy="5" r="3" />
                             <circle cx="6" cy="12" r="3" />
