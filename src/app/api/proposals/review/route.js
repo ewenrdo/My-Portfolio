@@ -28,13 +28,14 @@ export async function POST(request) {
              overrides.cancelledEventIds = overrides.cancelledEventIds or {}
              if ARGV[2] == 'approve' then
                local event = {
-                 courseCode = proposal.courseCode,
-                 title = proposal.title,
-                 start = proposal.start,
-                 end = proposal.end,
-                 location = proposal.location,
-                 description = proposal.description
-               }
+                courseCode = proposal.courseCode,
+                title = proposal.title,
+                start = proposal.start,
+                ['end'] = proposal['end'],
+                location = proposal.location,
+                description = proposal.description
+              }
+
                if proposal.type == 'modify' and proposal.targetEventId then
                  overrides.modifiedEvents[proposal.targetEventId] = event
                else
