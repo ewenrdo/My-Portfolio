@@ -1141,11 +1141,11 @@ export default function TimetablePage() {
                     <section className="timetable-modal timetable-pwa-install-modal" ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="timetable-pwa-install-title">
                         <button type="button" className="timetable-icon-button timetable-modal-close" aria-label="Fermer la proposition d’installation" onClick={dismissPwaInstall}>×</button>
                         <span className="timetable-eyebrow">Application installable</span>
-                        <h2 id="timetable-pwa-install-title">Installer EDT DLMI</h2>
+                        <h2 id="timetable-pwa-install-title">Installer l'EDT</h2>
                         {pwaInstallMode === 'ios' ? (
-                            <p>Appuie sur <strong>Partager</strong> puis <strong>Sur l’écran d’accueil</strong> pour installer EDT DLMI.</p>
+                            <p><i>Astuce :</i> Appuie sur <strong>Partager</strong> puis <strong>Sur l’écran d’accueil</strong> pour utiliser l'emploi du temps comme une application.</p>
                         ) : (
-                            <p>Ajoutez l’emploi du temps DLMI à votre écran d’accueil pour y accéder facilement.</p>
+                            <p><i>Astuce :</i> Ajoutez l’emploi du temps DLMI à votre écran d’accueil pour y accéder facilement.</p>
                         )}
                         <div className="timetable-modal-footer">
                             <button type="button" className="timetable-button is-secondary" onClick={dismissPwaInstall}>Plus tard</button>
