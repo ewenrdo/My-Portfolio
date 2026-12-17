@@ -976,7 +976,9 @@
 
 @media (max-width: 700px) {
     .timetable-toolbar {
-        align-items: flex-start;
+        align-items: stretch;
+        flex-direction: column;
+        gap: 0.5rem;
         padding: 0.75rem;
     }
 
@@ -995,8 +997,10 @@
     }
 
     .timetable-actions {
-        align-items: flex-end;
-        flex-direction: row;
+        align-items: center;
+        align-self: stretch;
+        flex-wrap: wrap;
+        justify-content: flex-end;
         gap: 0.25rem;
     }
 
