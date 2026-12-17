@@ -7,12 +7,31 @@ import { ICS_SOURCES, mergeEvents, parseIcs } from '../../lib/timetable';
 
 const STORAGE_KEY = 'timetable-config';
 const ADMIN_STORAGE_KEY = 'timetable-admin-session';
+const PWA_INSTALL_DISMISSED_KEY = 'pwa-install-dismissed';
+const PWA_INSTALL_DISMISSAL_DURATION = 7 * 24 * 60 * 60 * 1000;
 const DAYS = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
 const DAY_NAMES = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
 const START_HOUR = 8;
 const END_HOUR = 18;
 const TRACKS = ['CRYPTO', 'DATA', 'LIBRE'];
 const SELECTABLE_COURSES = courses.filter((course) => !course.alwaysDisplayed);
+
+function getPwaInstallDismissalExpiry() {
+    try {
+        return Number(localStorage.getItem(PWA_INSTALL_DISMISSED_KEY)) || 0;
+    } catch {
+        return 0;
+    }
+}
+
+function savePwaInstallDismissal() {
+    try {
+        localStorage.setItem(PWA_INSTALL_DISMISSED_KEY, String(Date.now() + PWA_INSTALL_DISMISSAL_DURATION));
+        return true;
+    } catch {
+        return false;
+    }
+}
 
 function getTrackCourses(track) {
     if (track === 'CRYPTO') return ['PR6', 'CR6', 'SI6', 'AC6', 'LO6'];
@@ -147,8 +166,11 @@ export default function TimetablePage() {
     const [eventForm, setEventForm] = useState({ courseCode: 'DLMI', title: '', start: '', end: '', location: '', description: '' });
     const [hiddenEventsOpen, setHiddenEventsOpen] = useState(false);
     const [savingEvent, setSavingEvent] = useState(false);
+    const [deferredInstallPrompt, setDeferredInstallPrompt] = useState(null);
+    const [pwaInstallMode, setPwaInstallMode] = useState(null);
     const dialogRef = useRef(null);
     const focusReturnRef = useRef(null);
+    const hasOtherDialogOpen = modalOpen || shareOpen || Boolean(selectedEvent) || adminOpen || editorOpen || hiddenEventsOpen || proposalOpen || pendingProposalsOpen;
 
     useEffect(() => {
         const media = window.matchMedia('(max-width: 700px)');
@@ -156,6 +178,38 @@ export default function TimetablePage() {
         updateViewport();
         media.addEventListener('change', updateViewport);
         return () => media.removeEventListener('change', updateViewport);
+    }, []);
+
+    useEffect(() => {
+        const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+        const isDismissed = getPwaInstallDismissalExpiry() > Date.now();
+        const userAgent = window.navigator.userAgent;
+        const isIos = /iPad|iPhone|iPod/.test(userAgent)
+            || (window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1);
+        const isSafari = /Safari/.test(userAgent) && !/(CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo)/.test(userAgent);
+
+        if (!isStandalone && !isDismissed && isIos && isSafari) {
+            setPwaInstallMode('ios');
+        }
+
+        function handleBeforeInstallPrompt(event) {
+            event.preventDefault();
+            if (isStandalone || getPwaInstallDismissalExpiry() > Date.now()) return;
+            setDeferredInstallPrompt(event);
+            setPwaInstallMode('native');
+        }
+
+        function handleAppInstalled() {
+            setDeferredInstallPrompt(null);
+            setPwaInstallMode(null);
+        }
+
+        window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+        window.addEventListener('appinstalled', handleAppInstalled);
+        return () => {
+            window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+            window.removeEventListener('appinstalled', handleAppInstalled);
+        };
     }, []);
 
     useEffect(() => {
@@ -173,7 +227,7 @@ export default function TimetablePage() {
     }, []);
 
     useEffect(() => {
-        const dialogIsOpen = modalOpen || shareOpen || Boolean(selectedEvent) || adminOpen || editorOpen || hiddenEventsOpen || proposalOpen || pendingProposalsOpen;
+        const dialogIsOpen = hasOtherDialogOpen || Boolean(pwaInstallMode);
         if (!dialogIsOpen) {
             if (focusReturnRef.current?.isConnected) focusReturnRef.current.focus();
             focusReturnRef.current = null;
@@ -197,6 +251,7 @@ export default function TimetablePage() {
                 setHiddenEventsOpen(false);
                 setProposalOpen(false);
                 setPendingProposalsOpen(false);
+                if (!hasOtherDialogOpen && pwaInstallMode) dismissPwaInstall();
                 return;
             }
             if (event.key !== 'Tab') return;
@@ -221,7 +276,7 @@ export default function TimetablePage() {
 
         dialog.addEventListener('keydown', handleDialogKeyDown);
         return () => dialog.removeEventListener('keydown', handleDialogKeyDown);
-    }, [modalOpen, shareOpen, selectedEvent, adminOpen, editorOpen, hiddenEventsOpen, proposalOpen, pendingProposalsOpen]);
+    }, [hasOtherDialogOpen, pwaInstallMode]);
 
     useEffect(() => {
         if (!isAdmin || !adminToken) {
@@ -577,6 +632,29 @@ export default function TimetablePage() {
         setSelectedDay(Math.min(DAYS.length - 1, Math.max(0, now.getDay() - 1)));
     }
 
+    function dismissPwaInstall() {
+        const dismissalSaved = savePwaInstallDismissal();
+        setPwaInstallMode(null);
+        setDeferredInstallPrompt(null);
+        if (!dismissalSaved) setNotice('Impossible de mémoriser le refus de l’installation sur cet appareil.');
+    }
+
+    async function installPwa() {
+        if (!deferredInstallPrompt) return;
+        const installPrompt = deferredInstallPrompt;
+        setDeferredInstallPrompt(null);
+        setPwaInstallMode(null);
+        try {
+            await installPrompt.prompt();
+            const choice = await installPrompt.userChoice;
+            if (choice.outcome === 'dismissed' && !savePwaInstallDismissal()) {
+                setNotice('Impossible de mémoriser le refus de l’installation sur cet appareil.');
+            }
+        } catch {
+            setNotice('Impossible de lancer l’installation de l’application.');
+        }
+    }
+
     return (
         <main className="timetable-page">
             <header className="timetable-toolbar">
@@ -623,12 +701,7 @@ export default function TimetablePage() {
                         title="Partager mon emploi du temps"
                         onClick={makeShareLink}
                     >
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                            <circle cx="18" cy="5" r="3" />
-                            <circle cx="6" cy="12" r="3" />
-                            <circle cx="18" cy="19" r="3" />
-                            <path d="m8.7 10.7 6.6-4.4M8.7 13.3l6.6 4.4" />
-                        </svg>
+                        <i className="fas fa-share-nodes" aria-hidden="true" />
                         <span>Partager</span>
                     </button>
                 </div>
@@ -677,13 +750,6 @@ export default function TimetablePage() {
                             </button>
                         </div>
                         <button type="button" className="timetable-button is-secondary" onClick={showToday}>Aujourd’hui</button>
-                    </div>
-                    <div className={`timetable-mobile-days ${activeView === 'day' ? 'is-visible' : ''}`} role="tablist" aria-label="Choisir un jour">
-                        {days.map((date, index) => (
-                            <button type="button" role="tab" aria-selected={selectedDay === index} className={selectedDay === index ? 'is-selected' : ''} key={DAYS[index]} onClick={() => setSelectedDay(index)}>
-                                {date.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' })}
-                            </button>
-                        ))}
                     </div>
                 </div>
                 {notice && <p className="timetable-notice" role="status">{notice}</p>}
@@ -1065,6 +1131,26 @@ export default function TimetablePage() {
                         <small className="timetable-last-synced">
                             Dernière synchronisation : {lastSyncedAt ? lastSyncedAt.toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : 'en cours'}
                         </small>
+                    </section>
+                </div>
+            )}
+            {pwaInstallMode && !hasOtherDialogOpen && (
+                <div className="timetable-modal-backdrop" role="presentation" onMouseDown={(event) => {
+                    if (event.target === event.currentTarget) dismissPwaInstall();
+                }}>
+                    <section className="timetable-modal timetable-pwa-install-modal" ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="timetable-pwa-install-title">
+                        <button type="button" className="timetable-icon-button timetable-modal-close" aria-label="Fermer la proposition d’installation" onClick={dismissPwaInstall}>×</button>
+                        <span className="timetable-eyebrow">Application installable</span>
+                        <h2 id="timetable-pwa-install-title">Installer EDT DLMI</h2>
+                        {pwaInstallMode === 'ios' ? (
+                            <p>Appuie sur <strong>Partager</strong> puis <strong>Sur l’écran d’accueil</strong> pour installer EDT DLMI.</p>
+                        ) : (
+                            <p>Ajoutez l’emploi du temps DLMI à votre écran d’accueil pour y accéder facilement.</p>
+                        )}
+                        <div className="timetable-modal-footer">
+                            <button type="button" className="timetable-button is-secondary" onClick={dismissPwaInstall}>Plus tard</button>
+                            {pwaInstallMode === 'native' && <button type="button" className="timetable-button timetable-pwa-install-button" onClick={installPwa}>Installer</button>}
+                        </div>
                     </section>
                 </div>
             )}
