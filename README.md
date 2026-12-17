@@ -16,12 +16,6 @@ Pour lancer le projet, il vous suffit de lancer la commande suivante :
 npm start
 ```
 
-# Emploi du temps
-
-L’agenda synchronise le calendrier officiel via une route proxy et stocke les modifications partagées dans Upstash Redis. Provisionnez Upstash Redis depuis Vercel Storage et configurez les variables serveur `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` et `ADMIN_SECRET` dans les environnements Vercel. `ADMIN_SECRET` est le mot de passe de connexion administrateur.
-
-La dépendance Redis utilisée est `@upstash/redis` (déjà incluse dans les dépendances du projet).
-
 # Auteur
 
 Ce projet a été réalisé par Ewen Rodrigues de Oliveira (moi-même). Toute reproduction publiée ou non est interdite sans mon accord.
