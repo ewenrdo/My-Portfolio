@@ -781,6 +781,7 @@
 .timetable-share-modal {
     align-items: center;
     width: min(100%, 34rem);
+    overflow-y: auto;
     text-align: center;
 
     h2 {
@@ -812,6 +813,21 @@
     text-align: left;
 }
 
+.timetable-share-section {
+    display: grid;
+    gap: 0.55rem;
+    width: 100%;
+    padding: 1rem 0;
+    border-top: 1px solid #e8ebf1;
+    text-align: left;
+
+    h3 {
+        margin: 0;
+        color: #303b52;
+        font-size: 0.95rem;
+    }
+}
+
 .timetable-share-input {
     width: 100%;
     min-width: 0;
@@ -821,6 +837,31 @@
     background: #f9faff;
     color: #46516a;
     font-size: 0.8rem;
+}
+
+.timetable-share-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+
+    a {
+        text-decoration: none;
+    }
+}
+
+.timetable-calendar-instructions {
+    display: grid;
+    gap: 0.35rem;
+    margin: 0;
+    padding-left: 1.2rem;
+    color: #59657a;
+    font-size: 0.78rem;
+}
+
+.timetable-calendar-note {
+    margin: 0;
+    color: #667187;
+    font-size: 0.75rem;
 }
 
 .timetable-share-modal .timetable-modal-footer {
