@@ -190,7 +190,7 @@ export default function Ressources() {
     const [isAventPromoOpen, setIsAventPromoOpen] = useState(false);
 
     // Affichage max 1 fois par jour
-    useEffect(() => {
+    /*useEffect(() => {
         const now = new Date();
         if (!isAventPromoPeriod(now)) return;
 
@@ -205,7 +205,7 @@ export default function Ressources() {
         } catch {
             // Ignore si localStorage est bloqué
         }
-    }, []);
+    }, []);*/
 
     function handleOpenAventCalendar() {
         setIsAventPromoOpen(false);
