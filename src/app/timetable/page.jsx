@@ -6,7 +6,7 @@ import courses from '../../assets/courses.json';
 import { ICS_SOURCES, mergeEvents, parseIcs } from '../../lib/timetable';
 
 const STORAGE_KEY = 'timetable-config';
-const ADMIN_STORAGE_KEY = 'timetable-admin-secret';
+const ADMIN_STORAGE_KEY = 'timetable-admin-session';
 const DAYS = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
 const DAY_NAMES = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
 const START_HOUR = 8;
@@ -116,6 +116,7 @@ export default function TimetablePage() {
     const [selectedEvent, setSelectedEvent] = useState(null);
     const [overrides, setOverrides] = useState({ customEvents: [], modifiedEvents: {}, hiddenEventIds: [] });
     const [isAdmin, setIsAdmin] = useState(false);
+    const [adminToken, setAdminToken] = useState('');
     const [adminSecret, setAdminSecret] = useState('');
     const [adminOpen, setAdminOpen] = useState(false);
     const [adminError, setAdminError] = useState('');
@@ -144,7 +145,7 @@ export default function TimetablePage() {
     useEffect(() => {
         const secret = sessionStorage.getItem(ADMIN_STORAGE_KEY);
         if (secret) {
-            setAdminSecret(secret);
+            setAdminToken(secret);
             setIsAdmin(true);
         }
     }, []);
@@ -326,11 +327,13 @@ export default function TimetablePage() {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ secret: adminSecret }),
             });
-            if (!response.ok) throw new Error('Mot de passe incorrect.');
-            sessionStorage.setItem(ADMIN_STORAGE_KEY, adminSecret);
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || 'Mot de passe incorrect.');
+            sessionStorage.setItem(ADMIN_STORAGE_KEY, data.sessionToken);
+            setAdminToken(data.sessionToken);
             setIsAdmin(true);
             setAdminOpen(false);
-            setAdminSecret(adminSecret);
+            setAdminSecret('');
         } catch (error) {
             setAdminError(error.message || 'Connexion impossible.');
         }
@@ -354,7 +357,7 @@ export default function TimetablePage() {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    Authorization: 'Bearer ' + adminSecret,
+                    Authorization: 'Bearer ' + adminToken,
                 },
                 body: JSON.stringify({
                     action,
@@ -381,7 +384,7 @@ export default function TimetablePage() {
                 method,
                 headers: {
                     'Content-Type': 'application/json',
-                    Authorization: 'Bearer ' + adminSecret,
+                    Authorization: 'Bearer ' + adminToken,
                 },
                 body: JSON.stringify({ action, id }),
             });
@@ -398,6 +401,7 @@ export default function TimetablePage() {
 
     function logoutAdmin() {
         sessionStorage.removeItem(ADMIN_STORAGE_KEY);
+        setAdminToken('');
         setAdminSecret('');
         setIsAdmin(false);
     }
