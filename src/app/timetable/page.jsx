@@ -1118,16 +1118,17 @@ export default function TimetablePage() {
                         <span className="timetable-event-code" style={{ '--course-color': selectedEvent.course.color }}>{selectedEvent.course.code}</span>
                         <h2 id="timetable-event-title">{selectedEvent.course.name}</h2>
                         <p className="timetable-event-detail-title">{selectedEvent.title}</p>
-                        {selectedEvent.isCancelled && <div className="timetable-cancelled-notice">Annulé</div>}
                         {selectedEvent.isOverridden && (
                             <div className="timetable-override-notice">
-                                ⚠️ Cet événement a été modifié manuellement par rapport à l’EDT officiel.
+                                <i className="fas fa-exclamation-triangle me-2" aria-hidden="true" /> Cet événement a été modifié manuellement par rapport à l’EDT officiel.
                                 <small>
                                     Horaire officiel : <s>{selectedEvent.originalEvent.start.toLocaleDateString('fr-FR')} · {formatTime(selectedEvent.originalEvent.start)} – {formatTime(selectedEvent.originalEvent.end)}</s>
                                     {selectedEvent.originalEvent.location && <> · <s>{selectedEvent.originalEvent.location}</s></>}
                                 </small>
                             </div>
                         )}
+                        {selectedEvent.isCancelled && <div className="timetable-cancelled-notice"><i className="fas fa-times me-2" aria-hidden="true" /> Cet événement a été annulé par un administrateur.</div>}
+
                         {selectedEvent.isCustom && <div className="timetable-custom-notice"><i className="fas fa-screwdriver-wrench me-2" aria-hidden="true" /> Cet événement a été ajouté manuellement par un administrateur.</div>}
                         <p>{selectedEvent.start.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · {formatTime(selectedEvent.start)} – {formatTime(selectedEvent.end)}</p>
                         {selectedEvent.location && <p><strong>Lieu :</strong> {selectedEvent.location}</p>}

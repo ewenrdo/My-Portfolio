@@ -405,19 +405,6 @@
         white-space: nowrap;
     }
 
-    .timetable-cancelled-notice {
-        align-self: flex-start;
-        margin: 0.35rem 0 0.7rem;
-        padding: 0.25rem 0.55rem;
-        border-radius: 0.35rem;
-        background: #e2e8f0;
-        color: #475569;
-        font-size: 0.72rem;
-        font-weight: 800;
-        letter-spacing: 0.04em;
-        text-transform: uppercase;
-    }
-
     &.is-custom {
         border-top: 1px dotted var(--course-color);
         border-right: 1px dotted var(--course-color);
@@ -564,6 +551,7 @@
 }
 
 .timetable-override-notice,
+.timetable-cancelled-notice,
 .timetable-custom-notice {
     margin: 0.5rem 0 0.75rem;
     padding: 0.7rem 0.8rem;
@@ -583,6 +571,11 @@
 .timetable-custom-notice {
     background: #eef8f0;
     color: #176b36;
+}
+
+.timetable-cancelled-notice {
+    background: #fef2f2;
+    color: #b42318;
 }
 
 .timetable-admin-event-actions {
