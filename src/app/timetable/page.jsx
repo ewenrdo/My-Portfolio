@@ -299,23 +299,6 @@ export default function TimetablePage() {
         return () => { cancelled = true; };
     }, [initialized]);
 
-    useEffect(() => {
-        if (!initialized) return undefined;
-        const refreshOverrides = async () => {
-            try {
-                const response = await fetch('/api/overrides', { cache: 'no-store' });
-                if (response.ok) setOverrides(await response.json());
-            } catch {
-                setNotice('Les modifications partagées sont temporairement indisponibles.');
-            }
-        };
-        const interval = window.setInterval(refreshOverrides, 15000);
-        document.addEventListener('visibilitychange', refreshOverrides);
-        return () => {
-            window.clearInterval(interval);
-            document.removeEventListener('visibilitychange', refreshOverrides);
-        };
-    }, [initialized]);
 
     const { events: weekEvents, hiddenEvents } = useMemo(
         () => mergeEvents(events, overrides, weekStart, activeCodes, courses),

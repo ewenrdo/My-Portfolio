@@ -17,8 +17,14 @@ function getRedis() {
 }
 
 async function getOverrides(redis) {
-    return { ...EMPTY_OVERRIDES, ...(await redis.get(KEY) || {}) };
+    const data = await redis.get(KEY) || {};
+    const modifiedEvents =
+        data.modifiedEvents && !Array.isArray(data.modifiedEvents) && typeof data.modifiedEvents === 'object'
+            ? data.modifiedEvents
+            : {};
+    return { ...EMPTY_OVERRIDES, ...data, modifiedEvents };
 }
+
 
 function isValidEvent(event) {
     if (!event || typeof event !== 'object') return false;
