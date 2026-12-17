@@ -16,6 +16,10 @@ Pour lancer le projet, il vous suffit de lancer la commande suivante :
 npm start
 ```
 
+# Configuration de l'environnement
+
+_Non rédigé_
+
 # Auteur
 
 Ce projet a été réalisé par Ewen Rodrigues de Oliveira (moi-même). Toute reproduction publiée ou non est interdite sans mon accord.

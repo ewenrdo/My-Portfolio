@@ -120,6 +120,28 @@ export default function TimetablePage() {
     const [adminSecret, setAdminSecret] = useState('');
     const [adminOpen, setAdminOpen] = useState(false);
     const [adminError, setAdminError] = useState('');
+    const [proposalOpen, setProposalOpen] = useState(false);
+    const [proposalStep, setProposalStep] = useState('form');
+    const [proposalForm, setProposalForm] = useState({
+        type: 'custom',
+        targetEventId: '',
+        email: '',
+        courseCode: 'DLMI',
+        title: '',
+        start: '',
+        end: '',
+        location: '',
+        description: '',
+        note: '',
+        website: '',
+    });
+    const [proposalCode, setProposalCode] = useState('');
+    const [proposalDraftToken, setProposalDraftToken] = useState('');
+    const [proposalError, setProposalError] = useState('');
+    const [proposalBusy, setProposalBusy] = useState(false);
+    const [pendingProposals, setPendingProposals] = useState([]);
+    const [pendingProposalsOpen, setPendingProposalsOpen] = useState(false);
+    const [reviewingProposalId, setReviewingProposalId] = useState('');
     const [editorOpen, setEditorOpen] = useState(false);
     const [editingEvent, setEditingEvent] = useState(null);
     const [eventForm, setEventForm] = useState({ courseCode: 'DLMI', title: '', start: '', end: '', location: '', description: '' });
@@ -151,7 +173,7 @@ export default function TimetablePage() {
     }, []);
 
     useEffect(() => {
-        const dialogIsOpen = modalOpen || shareOpen || Boolean(selectedEvent) || adminOpen || editorOpen || hiddenEventsOpen;
+        const dialogIsOpen = modalOpen || shareOpen || Boolean(selectedEvent) || adminOpen || editorOpen || hiddenEventsOpen || proposalOpen || pendingProposalsOpen;
         if (!dialogIsOpen) {
             if (focusReturnRef.current?.isConnected) focusReturnRef.current.focus();
             focusReturnRef.current = null;
@@ -173,6 +195,8 @@ export default function TimetablePage() {
                 setAdminOpen(false);
                 setEditorOpen(false);
                 setHiddenEventsOpen(false);
+                setProposalOpen(false);
+                setPendingProposalsOpen(false);
                 return;
             }
             if (event.key !== 'Tab') return;
@@ -197,7 +221,25 @@ export default function TimetablePage() {
 
         dialog.addEventListener('keydown', handleDialogKeyDown);
         return () => dialog.removeEventListener('keydown', handleDialogKeyDown);
-    }, [modalOpen, shareOpen, selectedEvent, adminOpen, editorOpen, hiddenEventsOpen]);
+    }, [modalOpen, shareOpen, selectedEvent, adminOpen, editorOpen, hiddenEventsOpen, proposalOpen, pendingProposalsOpen]);
+
+    useEffect(() => {
+        if (!isAdmin || !adminToken) {
+            setPendingProposals([]);
+            return undefined;
+        }
+        let cancelled = false;
+        fetch('/api/proposals', { headers: { Authorization: 'Bearer ' + adminToken }, cache: 'no-store' })
+            .then(async (response) => {
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || 'Propositions indisponibles.');
+                if (!cancelled) setPendingProposals(data);
+            })
+            .catch((error) => {
+                if (!cancelled) setNotice(error.message || 'Propositions indisponibles.');
+            });
+        return () => { cancelled = true; };
+    }, [isAdmin, adminToken]);
 
     useEffect(() => {
         const params = new URLSearchParams(window.location.search);
@@ -303,6 +345,74 @@ export default function TimetablePage() {
         setSelectedEvent(event);
     }
 
+    function openProposalForm(event = null) {
+        if (!event) focusReturnRef.current = document.activeElement;
+        setProposalForm({
+            type: event ? 'modify' : 'custom',
+            targetEventId: event?.occurrenceId || '',
+            email: '',
+            courseCode: event?.course.code || 'DLMI',
+            title: event?.title || '',
+            start: event ? toLocalDateTime(event.start) : '',
+            end: event ? toLocalDateTime(event.end) : '',
+            location: event?.location || '',
+            description: event?.description || '',
+            note: '',
+            website: '',
+        });
+        setProposalCode('');
+        setProposalDraftToken('');
+        setProposalError('');
+        setProposalStep('form');
+        setSelectedEvent(null);
+        setProposalOpen(true);
+    }
+
+    async function requestProposalVerification(event) {
+        event.preventDefault();
+        setProposalBusy(true);
+        setProposalError('');
+        try {
+            const response = await fetch('/api/proposals/request', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(proposalForm),
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || 'Impossible d’envoyer la demande.');
+            if (!data.draftToken) {
+                setProposalStep('complete');
+                return;
+            }
+            setProposalDraftToken(data.draftToken);
+            setProposalStep('verify');
+        } catch (error) {
+            setProposalError(error.message || 'Impossible d’envoyer la demande.');
+        } finally {
+            setProposalBusy(false);
+        }
+    }
+
+    async function verifyProposalCode(event) {
+        event.preventDefault();
+        setProposalBusy(true);
+        setProposalError('');
+        try {
+            const response = await fetch('/api/proposals/verify', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ draftToken: proposalDraftToken, code: proposalCode }),
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || 'Code de confirmation invalide.');
+            setProposalStep('complete');
+        } catch (error) {
+            setProposalError(error.message || 'Code de confirmation invalide.');
+        } finally {
+            setProposalBusy(false);
+        }
+    }
+
     function openEventEditor(event = null) {
         focusReturnRef.current = document.activeElement;
         setEditingEvent(event);
@@ -399,6 +509,29 @@ export default function TimetablePage() {
         }
     }
 
+    async function reviewProposal(id, action) {
+        setReviewingProposalId(id);
+        setNotice('');
+        try {
+            const response = await fetch('/api/proposals/review', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: 'Bearer ' + adminToken,
+                },
+                body: JSON.stringify({ id, action }),
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || 'Impossible de traiter la proposition.');
+            setPendingProposals(data.pending);
+            setOverrides(data.overrides);
+        } catch (error) {
+            setNotice(error.message || 'Impossible de traiter la proposition.');
+        } finally {
+            setReviewingProposalId('');
+        }
+    }
+
     function logoutAdmin() {
         sessionStorage.removeItem(ADMIN_STORAGE_KEY);
         setAdminToken('');
@@ -488,6 +621,7 @@ export default function TimetablePage() {
                         <i className="fas fa-cog" aria-hidden="true" />
                     </button>
                     {isAdmin && <button type="button" className="timetable-button" onClick={() => openEventEditor()}>+ Ajouter</button>}
+                    {!isAdmin && <button type="button" className="timetable-button is-secondary" onClick={() => openProposalForm()}>Proposer un événement</button>}
                     <button type="button" className="timetable-button timetable-share-button" onClick={makeShareLink}>
                         <svg viewBox="0 0 24 24" aria-hidden="true">
                             <circle cx="18" cy="5" r="3" />
@@ -502,6 +636,10 @@ export default function TimetablePage() {
             {isAdmin && (
                 <div className="timetable-admin-banner" role="status">
                     <strong>Mode Admin actif</strong>
+                    <button type="button" className="timetable-button is-secondary" onClick={(event) => {
+                        focusReturnRef.current = event.currentTarget;
+                        setPendingProposalsOpen(true);
+                    }}>Propositions ({pendingProposals.length})</button>
                     <button type="button" className="timetable-button is-secondary" onClick={() => setHiddenEventsOpen(true)}>Événements masqués</button>
                     <button type="button" className="timetable-button is-secondary" onClick={logoutAdmin}>Déconnexion</button>
                 </div>
@@ -666,6 +804,123 @@ export default function TimetablePage() {
                 </div>
             )}
 
+            {proposalOpen && (
+                <div className="timetable-modal-backdrop" role="presentation" onMouseDown={(event) => {
+                    if (event.target === event.currentTarget) setProposalOpen(false);
+                }}>
+                    <section className="timetable-modal timetable-proposal-modal" ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="timetable-proposal-title">
+                        <button type="button" className="timetable-icon-button timetable-modal-close" aria-label="Fermer la proposition" onClick={() => setProposalOpen(false)}>×</button>
+                        <span className="timetable-eyebrow">{proposalStep === 'form' ? 'Proposition étudiante · Étape 1 sur 2' : 'Vérification du courriel · Étape 2 sur 2'}</span>
+                        <h2 id="timetable-proposal-title">{proposalStep === 'complete' ? 'Proposition envoyée' : proposalStep === 'verify' ? 'Confirmez votre adresse' : 'Proposer un événement'}</h2>
+                        {proposalStep === 'form' && (
+                            <>
+                                <p>Votre proposition ne sera publiée qu’après vérification de votre adresse et validation par un administrateur.</p>
+                                <form onSubmit={requestProposalVerification}>
+                                    <label className="timetable-search">
+                                        <span>Courriel étudiant</span>
+                                        <input type="email" autoComplete="email" value={proposalForm.email} onChange={(event) => setProposalForm({ ...proposalForm, email: event.target.value })} placeholder="prenom.nom@etu.u-paris.fr" required />
+                                    </label>
+                                    <label className="timetable-search">
+                                        <span>Matière</span>
+                                        <select value={proposalForm.courseCode} onChange={(event) => setProposalForm({ ...proposalForm, courseCode: event.target.value })}>
+                                            {courses.map((course) => <option value={course.code} key={course.code}>{course.code} · {course.name}</option>)}
+                                        </select>
+                                    </label>
+                                    <label className="timetable-search">
+                                        <span>Titre</span>
+                                        <input value={proposalForm.title} onChange={(event) => setProposalForm({ ...proposalForm, title: event.target.value })} minLength={3} maxLength={120} required />
+                                    </label>
+                                    <div className="timetable-form-row">
+                                        <label className="timetable-search">
+                                            <span>Début</span>
+                                            <input type="datetime-local" value={proposalForm.start} onChange={(event) => setProposalForm({ ...proposalForm, start: event.target.value })} required />
+                                        </label>
+                                        <label className="timetable-search">
+                                            <span>Fin</span>
+                                            <input type="datetime-local" value={proposalForm.end} onChange={(event) => setProposalForm({ ...proposalForm, end: event.target.value })} required />
+                                        </label>
+                                    </div>
+                                    <label className="timetable-search">
+                                        <span>Lieu</span>
+                                        <input value={proposalForm.location} onChange={(event) => setProposalForm({ ...proposalForm, location: event.target.value })} maxLength={120} />
+                                    </label>
+                                    <label className="timetable-search">
+                                        <span>Description</span>
+                                        <textarea value={proposalForm.description} onChange={(event) => setProposalForm({ ...proposalForm, description: event.target.value })} rows={2} maxLength={500} />
+                                    </label>
+                                    <label className="timetable-search">
+                                        <span>Note pour l’administrateur (facultatif)</span>
+                                        <textarea value={proposalForm.note} onChange={(event) => setProposalForm({ ...proposalForm, note: event.target.value })} rows={2} maxLength={300} />
+                                    </label>
+                                    <label className="timetable-proposal-honeypot" aria-hidden="true">
+                                        <span>Site web</span>
+                                        <input tabIndex={-1} autoComplete="off" name="website" value={proposalForm.website} onChange={(event) => setProposalForm({ ...proposalForm, website: event.target.value })} />
+                                    </label>
+                                    {proposalError && <p className="timetable-form-error" role="alert">{proposalError}</p>}
+                                    <div className="timetable-modal-footer">
+                                        <button type="button" className="timetable-button is-secondary" onClick={() => setProposalOpen(false)}>Annuler</button>
+                                        <button type="submit" className="timetable-button" disabled={proposalBusy}>{proposalBusy ? 'Envoi…' : 'Recevoir un code'}</button>
+                                    </div>
+                                </form>
+                            </>
+                        )}
+                        {proposalStep === 'verify' && (
+                            <>
+                                <p>Un code à 6 chiffres a été envoyé à <strong>{proposalForm.email}</strong>. Il expire dans 15 minutes.</p>
+                                <form onSubmit={verifyProposalCode}>
+                                    <label className="timetable-search">
+                                        <span>Code de confirmation</span>
+                                        <input autoFocus inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={proposalCode} onChange={(event) => setProposalCode(event.target.value)} required />
+                                    </label>
+                                    {proposalError && <p className="timetable-form-error" role="alert">{proposalError}</p>}
+                                    <div className="timetable-modal-footer">
+                                        <button type="button" className="timetable-button is-secondary" onClick={() => setProposalOpen(false)}>Annuler</button>
+                                        <button type="submit" className="timetable-button" disabled={proposalBusy}>{proposalBusy ? 'Vérification…' : 'Confirmer'}</button>
+                                    </div>
+                                </form>
+                            </>
+                        )}
+                        {proposalStep === 'complete' && (
+                            <>
+                                <p role="status">Votre adresse est confirmée. Un administrateur examinera votre proposition avant toute publication.</p>
+                                <div className="timetable-modal-footer">
+                                    <button type="button" className="timetable-button" onClick={() => setProposalOpen(false)}>Fermer</button>
+                                </div>
+                            </>
+                        )}
+                    </section>
+                </div>
+            )}
+
+            {pendingProposalsOpen && (
+                <div className="timetable-modal-backdrop" role="presentation" onMouseDown={(event) => {
+                    if (event.target === event.currentTarget) setPendingProposalsOpen(false);
+                }}>
+                    <section className="timetable-modal timetable-proposal-review-modal" ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="timetable-proposals-title">
+                        <button type="button" className="timetable-icon-button timetable-modal-close" aria-label="Fermer les propositions" onClick={() => setPendingProposalsOpen(false)}>×</button>
+                        <span className="timetable-eyebrow">Mode administrateur</span>
+                        <h2 id="timetable-proposals-title">Propositions ({pendingProposals.length})</h2>
+                        <div className="timetable-proposal-list">
+                            {pendingProposals.map((proposal) => (
+                                <article className="timetable-proposal-item" key={proposal.id}>
+                                    <div>
+                                        <strong>{proposal.courseCode} · {proposal.title}</strong>
+                                        <span>{new Date(proposal.start).toLocaleDateString('fr-FR')} · {formatTime(new Date(proposal.start))} – {formatTime(new Date(proposal.end))}</span>
+                                        <span>{proposal.location || 'Lieu non précisé'} · {proposal.email}</span>
+                                        {proposal.note && <p>{proposal.note}</p>}
+                                    </div>
+                                    <div className="timetable-proposal-review-actions">
+                                        <button type="button" className="timetable-button" disabled={Boolean(reviewingProposalId)} onClick={() => reviewProposal(proposal.id, 'approve')}>{reviewingProposalId === proposal.id ? '…' : 'Valider'}</button>
+                                        <button type="button" className="timetable-button is-secondary" disabled={Boolean(reviewingProposalId)} onClick={() => reviewProposal(proposal.id, 'reject')}>Refuser</button>
+                                    </div>
+                                </article>
+                            ))}
+                            {!pendingProposals.length && <p>Aucune proposition en attente.</p>}
+                        </div>
+                    </section>
+                </div>
+            )}
+
             {editorOpen && (
                 <div className="timetable-modal-backdrop" role="presentation" onMouseDown={(event) => {
                     if (event.target === event.currentTarget) setEditorOpen(false);
@@ -775,6 +1030,7 @@ export default function TimetablePage() {
                         <p>{selectedEvent.start.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · {formatTime(selectedEvent.start)} – {formatTime(selectedEvent.end)}</p>
                         {selectedEvent.location && <p><strong>Lieu :</strong> {selectedEvent.location}</p>}
                         {selectedEvent.description && <p className="timetable-event-description">{selectedEvent.description}</p>}
+                        {!isAdmin && <button type="button" className="timetable-proposal-link" onClick={() => openProposalForm(selectedEvent)}>Signaler une erreur / proposer une modif</button>}
                         <div className="timetable-event-links">
                             {getVideoLink(selectedEvent) && <a className="timetable-button is-visio" style={{ '--course-color': selectedEvent.course.color }} href={getVideoLink(selectedEvent)} target="_blank" rel="noopener noreferrer">Rejoindre la visio ↗</a>}
                             {getResourceLink(selectedEvent) && <a className="timetable-button is-secondary" href={getResourceLink(selectedEvent)} target="_blank" rel="noopener noreferrer">Ressources du cours ↗</a>}
