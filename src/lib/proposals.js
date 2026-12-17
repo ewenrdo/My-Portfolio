@@ -22,7 +22,9 @@ export function hashValue(value) {
 export function normalizeEmail(email) {
     if (typeof email !== 'string') return null;
     const normalized = email.trim().toLowerCase();
-    if (normalized.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) return null;
+    if (normalized.length > 254
+        || !/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/i.test(normalized)
+        || normalized.split('@')[0].includes('..')) return null;
     const domain = normalized.slice(normalized.lastIndexOf('@') + 1);
     return ALLOWED_EMAIL_DOMAINS.includes(domain) ? normalized : null;
 }
@@ -32,8 +34,21 @@ export function cleanText(value, maxLength) {
     const cleaned = value
         .replace(/<[^>]*>/g, '')
         .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
-        .trim()
+        .trim();
     return cleaned.length <= maxLength ? cleaned : null;
+}
+
+function isValidLocalDateTime(value) {
+    const match = value.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/);
+    if (!match) return false;
+    const [, year, month, day, hours, minutes, seconds = '0'] = match;
+    const date = new Date(Number(year), Number(month) - 1, Number(day), Number(hours), Number(minutes), Number(seconds));
+    return date.getFullYear() === Number(year)
+        && date.getMonth() === Number(month) - 1
+        && date.getDate() === Number(day)
+        && date.getHours() === Number(hours)
+        && date.getMinutes() === Number(minutes)
+        && date.getSeconds() === Number(seconds);
 }
 
 export function validateProposal(body) {
@@ -48,8 +63,7 @@ export function validateProposal(body) {
     const email = normalizeEmail(body.email);
     const start = typeof body.start === 'string' ? body.start.trim() : '';
     const end = typeof body.end === 'string' ? body.end.trim() : '';
-    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?$/.test(start)
-        || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?$/.test(end)) return null;
+    if (!isValidLocalDateTime(start) || !isValidLocalDateTime(end)) return null;
     const startDate = new Date(start);
     const endDate = new Date(end);
     const duration = endDate.getTime() - startDate.getTime();

@@ -18,7 +18,7 @@ export const dynamic = 'force-dynamic';
 export async function POST(request) {
     try {
         const body = await request.json();
-        if (body.website != null && String(body.website).trim()) {
+        if (body && body.website != null && String(body.website).trim()) {
             return NextResponse.json({ draftToken: null, expiresIn: DRAFT_TTL });
         }
 

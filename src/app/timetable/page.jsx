@@ -346,7 +346,7 @@ export default function TimetablePage() {
     }
 
     function openProposalForm(event = null) {
-        focusReturnRef.current = document.activeElement;
+        if (!event) focusReturnRef.current = document.activeElement;
         setProposalForm({
             type: event ? 'modify' : 'custom',
             targetEventId: event?.occurrenceId || '',
@@ -636,7 +636,10 @@ export default function TimetablePage() {
             {isAdmin && (
                 <div className="timetable-admin-banner" role="status">
                     <strong>Mode Admin actif</strong>
-                    <button type="button" className="timetable-button is-secondary" onClick={() => setPendingProposalsOpen(true)}>Propositions ({pendingProposals.length})</button>
+                    <button type="button" className="timetable-button is-secondary" onClick={(event) => {
+                        focusReturnRef.current = event.currentTarget;
+                        setPendingProposalsOpen(true);
+                    }}>Propositions ({pendingProposals.length})</button>
                     <button type="button" className="timetable-button is-secondary" onClick={() => setHiddenEventsOpen(true)}>Événements masqués</button>
                     <button type="button" className="timetable-button is-secondary" onClick={logoutAdmin}>Déconnexion</button>
                 </div>
