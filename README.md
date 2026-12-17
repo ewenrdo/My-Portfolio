@@ -52,5 +52,4 @@ RESEND_FROM_EMAIL=Emploi du temps <noreply@domain.fr>
 Ce projet a été réalisé par Ewen Rodrigues de Oliveira (moi-même). Toute reproduction publiée ou non est interdite sans mon accord.
 Je vous invite à me contacter pour toute demande d'utilisation de ce projet : @funoxpanda (discord) ou par e-mail: contact@ewenrdo.fr.
 
-
-2024 - 2026 (c) Tous droits réservés. Ewen Rodrigues de Oliveira.
+2024 - 2027 (c) Tous droits réservés. Ewen Rodrigues de Oliveira.

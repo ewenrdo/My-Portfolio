@@ -5,7 +5,7 @@ export function middleware(request) {
         return NextResponse.next();
     }
 
-    if (request.nextUrl.pathname.startsWith('/mocks/ics/') || request.nextUrl.pathname.startsWith('/api/')) {
+    if (request.nextUrl.pathname.startsWith('/api/')) {
         return NextResponse.next();
     }
 
