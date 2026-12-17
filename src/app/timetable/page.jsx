@@ -769,7 +769,7 @@ export default function TimetablePage() {
                                 </small>
                             </div>
                         )}
-                        {selectedEvent.isCustom && <div className="timetable-custom-notice">✦ Événement ajouté manuellement.</div>}
+                        {selectedEvent.isCustom && <div className="timetable-custom-notice"><i className="fas fa-screwdriver-wrench me-2" aria-hidden="true" /> Cet événement a été ajouté manuellement par un administrateur.</div>}
                         <p>{selectedEvent.start.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · {formatTime(selectedEvent.start)} – {formatTime(selectedEvent.end)}</p>
                         {selectedEvent.location && <p><strong>Lieu :</strong> {selectedEvent.location}</p>}
                         {selectedEvent.description && <p className="timetable-event-description">{selectedEvent.description}</p>}

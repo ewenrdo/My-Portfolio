@@ -9,8 +9,15 @@ const EMPTY_OVERRIDES = { customEvents: [], modifiedEvents: {}, hiddenEventIds: 
 
 export const dynamic = 'force-dynamic';
 
+function getRedis() {
+    const url = process.env.STORAGE_KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
+    const token = process.env.STORAGE_KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+    if (!url || !token) throw new Error('Redis environment variables missing');
+    return new Redis({ url, token });
+}
+
 async function getOverrides(redis) {
-    return await redis.get(KEY) || EMPTY_OVERRIDES;
+    return (await redis.get(KEY)) || EMPTY_OVERRIDES;
 }
 
 function isValidEvent(event) {
@@ -29,8 +36,8 @@ function isValidId(id) {
 
 export async function GET() {
     try {
-        return NextResponse.json(await getOverrides(Redis.fromEnv()), {
-            headers: { 'Cache-Control': 'no-store, max-age=0' },
+        return NextResponse.json(await getOverrides(getRedis()), {
+            headers: { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=60' },
         });
     } catch {
         return NextResponse.json({ error: 'Stockage des modifications indisponible.' }, { status: 503 });
@@ -41,7 +48,7 @@ export async function POST(request) {
     if (!isAdminRequest(request)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     try {
         const body = await request.json();
-        const redis = Redis.fromEnv();
+        const redis = getRedis();
         const overrides = await getOverrides(redis);
 
         if (body.action === 'add-custom') {
@@ -74,7 +81,7 @@ export async function DELETE(request) {
     try {
         const body = await request.json();
         if (!isValidId(body.id)) return NextResponse.json({ error: 'Identifiant invalide.' }, { status: 400 });
-        const redis = Redis.fromEnv();
+        const redis = getRedis();
         const overrides = await getOverrides(redis);
 
         if (body.action === 'delete-custom') {
