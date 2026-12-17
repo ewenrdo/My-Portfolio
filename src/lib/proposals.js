@@ -32,7 +32,8 @@ export function normalizeEmail(email) {
 export function cleanText(value, maxLength) {
     if (typeof value !== 'string') return null;
     const cleaned = value
-        .replace(/<[^>]*>/g, '')
+        .replaceAll('<', '')
+        .replaceAll('>', '')
         .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
         .trim();
     return cleaned.length <= maxLength ? cleaned : null;
