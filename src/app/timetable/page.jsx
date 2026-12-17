@@ -1092,7 +1092,7 @@ export default function TimetablePage() {
                                 <input id="timetable-calendar-url" className="timetable-share-input" readOnly value={calendarUrl} onFocus={(event) => event.target.select()} onClick={(event) => event.target.select()} />
                                 <div className="timetable-share-actions">
                                     <button type="button" className="timetable-button is-secondary" onClick={copyCalendarLink}>Copier le lien .ics</button>
-                                    <a className="timetable-button" href={calendarUrl.replace(/^https?:/, 'webcal:')}>S’abonner avec webcal</a>
+                                    <a className="timetable-button" href={calendarUrl.replace(/^https?:/, 'webcal:')}>Suivre avec webcal</a>
                                 </div>
                                 <ul className="timetable-calendar-instructions">
                                     <li><strong>Google Calendar :</strong> Paramètres → Ajouter un agenda → À partir de l’URL.</li>

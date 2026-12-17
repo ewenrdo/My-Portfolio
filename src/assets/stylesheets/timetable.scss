@@ -797,6 +797,7 @@
 .timetable-share-content {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
     gap: 1.25rem;
     width: 100%;
 }
@@ -858,6 +859,10 @@
     gap: 0.5rem;
 
     a {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font: inherit;
         text-decoration: none;
     }
 }
@@ -1160,6 +1165,21 @@
     .timetable-modal {
         max-height: 92dvh;
         padding: 1.25rem 1rem;
+    }
+
+    .timetable-share-content {
+        grid-template-columns: 1fr;
+        gap: 0.75rem;
+    }
+
+    .timetable-share-content .timetable-share-section {
+        padding: 0.85rem 0;
+        border-width: 1px 0 0;
+        border-radius: 0;
+    }
+
+    .timetable-calendar-instructions {
+        display: none;
     }
 
     .timetable-form-row {
