@@ -733,8 +733,10 @@ export default function TimetablePage() {
             </section>
             <footer className="timetable-seo-footer">
                 <p>
-                    Cet emploi du temps non officiel présente en temps réel les cours de la Double Licence Mathématiques et Informatique (DLMI) de l’Université Paris Cité, sur les campus Grands Moulins et Sophie Germain.
-                    {' '}Pour vérifier les informations, consultez aussi l’<a href="https://edt.math.univ-paris-diderot.fr/">EDT officiel de l’université</a>.
+                    Cet emploi du temps présente les cours de la Double Licence Mathématiques et Informatique (DLMI) de l’Université Paris Cité.
+                    <br/>
+                    Sources : <a href="https://edt.math.univ-paris-diderot.fr/">EDT officiel de l’université</a>.<br/>
+                    Non affilié ni approuvé par l’Université Paris Cité. Pour toute question, contactez <a href="mailto:contact@ewenrdo.fr">contact@ewenrdo.fr</a>
                 </p>
             </footer>
 
