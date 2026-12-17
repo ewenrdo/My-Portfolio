@@ -888,15 +888,16 @@
 }
 
 .timetable-proposal-link {
-    display: block;
+    //display: block;
     margin-top: 0.8rem;
     padding: 0;
     border: 0;
     background: transparent;
     color: #3446b3;
-    font-size: 0.78rem;
+    font-size: 0.7rem !important;
     font-weight: 700;
     text-decoration: underline;
+    text-align: left;
 }
 
 .timetable-proposal-list {

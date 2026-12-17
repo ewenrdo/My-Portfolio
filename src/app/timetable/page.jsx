@@ -1013,7 +1013,6 @@ export default function TimetablePage() {
                         <p>{selectedEvent.start.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · {formatTime(selectedEvent.start)} – {formatTime(selectedEvent.end)}</p>
                         {selectedEvent.location && <p><strong>Lieu :</strong> {selectedEvent.location}</p>}
                         {selectedEvent.description && <p className="timetable-event-description">{selectedEvent.description}</p>}
-                        {!isAdmin && <button type="button" className="timetable-proposal-link" onClick={() => openProposalForm(selectedEvent)}>Signaler une erreur / proposer une modif</button>}
                         <div className="timetable-event-links">
                             {getVideoLink(selectedEvent) && <a className="timetable-button is-visio" style={{ '--course-color': selectedEvent.course.color }} href={getVideoLink(selectedEvent)} target="_blank" rel="noopener noreferrer">Rejoindre la visio ↗</a>}
                             {getResourceLink(selectedEvent) && <a className="timetable-button is-secondary" href={getResourceLink(selectedEvent)} target="_blank" rel="noopener noreferrer">Ressources du cours ↗</a>}
@@ -1037,6 +1036,7 @@ export default function TimetablePage() {
                                     )}
                             </div>
                         )}
+                        {!isAdmin && <button type="button" className="timetable-proposal-link" onClick={() => openProposalForm(selectedEvent)}>Signaler une erreur ou proposer une modification</button>}
                         <small className="timetable-last-synced">
                             Dernière synchronisation : {lastSyncedAt ? lastSyncedAt.toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : 'en cours'}
                         </small>
