@@ -3,7 +3,7 @@ export const ICS_SOURCES = [
 ];
 
 const DAYS = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
-const EMPTY_OVERRIDES = { customEvents: [], modifiedEvents: {}, hiddenEventIds: [] };
+const EMPTY_OVERRIDES = { customEvents: [], modifiedEvents: {}, hiddenEventIds: [], cancelledEventIds: [] };
 
 export function normalizeText(value) {
     return String(value || '')
@@ -125,6 +125,7 @@ function localDate(value) {
 export function mergeEvents(events, overrides = EMPTY_OVERRIDES, weekStart, activeCodes, courseList) {
     const modifiedEvents = overrides.modifiedEvents || {};
     const hiddenIds = new Set(overrides.hiddenEventIds || []);
+    const cancelledIds = new Set(overrides.cancelledEventIds || []);
     const expanded = expandEvents(events, weekStart);
     const hiddenEvents = [...hiddenIds].flatMap((occurrenceId) => {
         const separator = occurrenceId.lastIndexOf('_');
@@ -167,8 +168,10 @@ export function mergeEvents(events, overrides = EMPTY_OVERRIDES, weekStart, acti
                 end: localDate(modified.end) || event.end,
                 originalEvent,
                 isOverridden: true,
+                isCancelled: cancelledIds.has(event.occurrenceId),
             };
-        });
+        })
+        .map((event) => cancelledIds.has(event.occurrenceId) ? { ...event, isCancelled: true } : event);
     const customEvents = (overrides.customEvents || []).flatMap((customEvent) => {
         const start = localDate(customEvent.start);
         const end = localDate(customEvent.end);

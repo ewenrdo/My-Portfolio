@@ -114,7 +114,7 @@ export default function TimetablePage() {
     const [viewMode, setViewMode] = useState(null);
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedEvent, setSelectedEvent] = useState(null);
-    const [overrides, setOverrides] = useState({ customEvents: [], modifiedEvents: {}, hiddenEventIds: [] });
+    const [overrides, setOverrides] = useState({ customEvents: [], modifiedEvents: {}, hiddenEventIds: [], cancelledEventIds: [] });
     const [isAdmin, setIsAdmin] = useState(false);
     const [adminToken, setAdminToken] = useState('');
     const [adminSecret, setAdminSecret] = useState('');
@@ -160,7 +160,7 @@ export default function TimetablePage() {
 
         const dialog = dialogRef.current;
         if (!dialog) return undefined;
-        const focusableSelector = 'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
+        const focusableSelector = 'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, a[href], [tabindex]:not([tabindex="-1"])';
         const focusableElements = Array.from(dialog.querySelectorAll(focusableSelector));
         (dialog.querySelector('[autofocus]') || focusableElements[0] || dialog).focus();
 
@@ -240,7 +240,7 @@ export default function TimetablePage() {
             })
             .catch(() => {
                 if (!cancelled) setNotice('Les modifications partagées sont temporairement indisponibles.');
-                return { customEvents: [], modifiedEvents: {}, hiddenEventIds: [] };
+                return { customEvents: [], modifiedEvents: {}, hiddenEventIds: [], cancelledEventIds: [] };
             });
         Promise.all([calendarRequest, overridesRequest]).then(([sets, nextOverrides]) => {
             if (!cancelled) {
@@ -570,9 +570,9 @@ export default function TimetablePage() {
                                             const height = Math.max(1, Math.min(duration / 60 * 64, 10 * 64 - top));
                                             return (
                                                 <article
-                                                    className={`timetable-event ${event.isOverridden ? 'is-overridden' : ''} ${event.isCustom ? 'is-custom' : ''}`}
+                                                    className={`timetable-event ${event.isOverridden ? 'is-overridden' : ''} ${event.isCustom ? 'is-custom' : ''} ${event.isCancelled ? 'is-cancelled' : ''}`}
                                                     key={event.occurrenceId}
-                                                    title={event.isOverridden ? 'Modifié manuellement' : event.isCustom ? 'Ajouté manuellement' : undefined}
+                                                    title={event.isCancelled ? 'Annulé' : event.isOverridden ? 'Modifié manuellement' : event.isCustom ? 'Ajouté manuellement' : undefined}
                                                     role="button"
                                                     tabIndex={0}
                                                     aria-label={`${event.course.name}, ${formatTime(event.start)} à ${formatTime(event.end)}. Afficher les détails`}
@@ -591,7 +591,8 @@ export default function TimetablePage() {
                                                         width: `calc(${100 / event.laneCount}% - 6px)`,
                                                     }}
                                                 >
-                                                    {(event.isOverridden || event.isCustom) && (
+                                                    {event.isCancelled && <span className="timetable-cancelled-banner">Annulé</span>}
+                                                    {!event.isCancelled && (event.isOverridden || event.isCustom) && (
                                                         <span className="timetable-event-badge">{event.isOverridden ? 'Modifié' : 'Ajouté'}</span>
                                                     )}
                                                     <strong>{event.course.code}</strong>
@@ -760,6 +761,7 @@ export default function TimetablePage() {
                         <span className="timetable-event-code" style={{ '--course-color': selectedEvent.course.color }}>{selectedEvent.course.code}</span>
                         <h2 id="timetable-event-title">{selectedEvent.course.name}</h2>
                         <p className="timetable-event-detail-title">{selectedEvent.title}</p>
+                        {selectedEvent.isCancelled && <div className="timetable-cancelled-notice">Annulé</div>}
                         {selectedEvent.isOverridden && (
                             <div className="timetable-override-notice">
                                 ⚠️ Cet événement a été modifié manuellement par rapport à l’EDT officiel.
@@ -782,9 +784,18 @@ export default function TimetablePage() {
                                 <button type="button" className="timetable-button" onClick={() => openEventEditor(selectedEvent)}>Modifier</button>
                                 {selectedEvent.isCustom
                                     ? <button type="button" className="timetable-button is-danger" onClick={() => changeOverride('DELETE', 'delete-custom', selectedEvent.occurrenceId)}>Supprimer</button>
-                                    : selectedEvent.isOverridden
-                                        ? <button type="button" className="timetable-button is-secondary" onClick={() => changeOverride('DELETE', 'restore', selectedEvent.occurrenceId)}>Rétablir l’officiel</button>
-                                        : <button type="button" className="timetable-button is-danger" onClick={() => changeOverride('POST', 'hide', selectedEvent.occurrenceId)}>Masquer</button>}
+                                    : (
+                                        <details className="timetable-event-action-menu">
+                                            <summary className="timetable-button is-secondary">Actions <i className="fas fa-chevron-down" aria-hidden="true" /></summary>
+                                            <div className="timetable-event-action-options">
+                                                {selectedEvent.isOverridden && <button type="button" className="timetable-button is-secondary" onClick={() => changeOverride('DELETE', 'restore', selectedEvent.occurrenceId)}>Rétablir l’officiel</button>}
+                                                <button type="button" className="timetable-button is-danger" onClick={() => changeOverride('POST', 'hide', selectedEvent.occurrenceId)}>Masquer l’événement</button>
+                                                {selectedEvent.isCancelled
+                                                    ? <button type="button" className="timetable-button is-secondary" onClick={() => changeOverride('DELETE', 'uncancel', selectedEvent.occurrenceId)}>Rétablir l’événement</button>
+                                                    : <button type="button" className="timetable-button is-secondary" onClick={() => changeOverride('POST', 'cancel', selectedEvent.occurrenceId)}>Annuler l’événement</button>}
+                                            </div>
+                                        </details>
+                                    )}
                             </div>
                         )}
                         <small className="timetable-last-synced">

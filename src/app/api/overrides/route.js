@@ -5,7 +5,7 @@ import courses from '../../../assets/courses.json';
 import { isAdminRequest } from '../../../lib/admin-auth';
 
 const KEY = 'timetable:overrides';
-const EMPTY_OVERRIDES = { customEvents: [], modifiedEvents: {}, hiddenEventIds: [] };
+const EMPTY_OVERRIDES = { customEvents: [], modifiedEvents: {}, hiddenEventIds: [], cancelledEventIds: [] };
 
 export const dynamic = 'force-dynamic';
 
@@ -17,7 +17,7 @@ function getRedis() {
 }
 
 async function getOverrides(redis) {
-    return (await redis.get(KEY)) || EMPTY_OVERRIDES;
+    return { ...EMPTY_OVERRIDES, ...(await redis.get(KEY) || {}) };
 }
 
 function isValidEvent(event) {
@@ -62,9 +62,11 @@ export async function POST(request) {
         } else if (body.action === 'modify') {
             if (!isValidId(body.id) || !isValidEvent(body.event)) return NextResponse.json({ error: 'Événement invalide.' }, { status: 400 });
             overrides.modifiedEvents[body.id] = body.event;
-        } else if (body.action === 'hide') {
+        } else if (body.action === 'hide' || body.action === 'cancel') {
             if (!isValidId(body.id)) return NextResponse.json({ error: 'Identifiant invalide.' }, { status: 400 });
-            if (!overrides.hiddenEventIds.includes(body.id)) overrides.hiddenEventIds.push(body.id);
+            const ids = body.action === 'hide' ? overrides.hiddenEventIds : overrides.cancelledEventIds || [];
+            if (!ids.includes(body.id)) ids.push(body.id);
+            if (body.action === 'cancel') overrides.cancelledEventIds = ids;
         } else {
             return NextResponse.json({ error: 'Action invalide.' }, { status: 400 });
         }
@@ -90,6 +92,8 @@ export async function DELETE(request) {
             delete overrides.modifiedEvents[body.id];
         } else if (body.action === 'unhide') {
             overrides.hiddenEventIds = overrides.hiddenEventIds.filter((id) => id !== body.id);
+        } else if (body.action === 'uncancel') {
+            overrides.cancelledEventIds = (overrides.cancelledEventIds || []).filter((id) => id !== body.id);
         } else {
             return NextResponse.json({ error: 'Action invalide.' }, { status: 400 });
         }
