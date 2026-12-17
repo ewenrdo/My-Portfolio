@@ -1,4 +1,6 @@
 import DockNav from '../../assets/components/DockNav';
+import CalendarLinkBuilder from '../../assets/components/CalendarLinkBuilder';
+import courses from '../../assets/courses.json';
 
 export const metadata = {
     title: 'Documentation API | Ewen Rodrigues de Oliveira',
@@ -80,26 +82,60 @@ const endpoints = [
     },
     {
         method: 'GET',
-        path: '/api/calendar',
-        description: 'Récupère le calendrier des visioconférences au format iCalendar.',
-        parameters: null,
+        path: '/api/calendar.ics',
+        description: 'Génère un lien de calendrier iCalendar pour l’emploi du temps. Depuis /timetable, choisissez vos matières puis ouvrez « Partager » : le lien « Abonnement calendrier (.ics) » du modal contient déjà les matières sélectionnées. Il peut aussi être construit directement avec le paramètre courses.',
+        parameters: [
+            { name: 'courses', required: false, type: 'string', description: 'Liste des codes de matières séparés par des virgules, par exemple `AC6,ST6,OP6`. Les matières du tronc commun sont toujours incluses. Sans ce paramètre, tous les cours sont retournés.' },
+        ],
+        calendarLinkBuilder: true,
         responseType: 'text/calendar',
         example: `BEGIN:VCALENDAR
+PRODID:-//EwenRDO//Timetable//FR
+VERSION:2.0
+CALSCALE:GREGORIAN
+BEGIN:VTIMEZONE
+TZID:Europe/Paris
+END:VTIMEZONE
 BEGIN:VEVENT
-UID:event-123
-SUMMARY:Visioconférence
-DTSTART:20261120T140000Z
-DTEND:20261120T150000Z
+UID:EVENEMENT-123
+SUMMARY:Anneaux et corps
+DTSTART;TZID=Europe/Paris:20261120T140000
+DTEND;TZID=Europe/Paris:20261120T160000
+LOCATION:Université Paris Cité
 END:VEVENT
 END:VCALENDAR`,
         errorExample: `{
-  "error": "Impossible de synchroniser le calendrier."
+  "error": "Impossible de générer le calendrier."
 }`,
     },
     {
         method: 'POST',
         path: '/api/send-email',
         description: 'Envoie un retour sur une ressource ou propose une nouvelle ressource par e-mail.',
+        bodyExamples: [
+            {
+                title: 'Exemple de feedback',
+                example: `{
+  "type": "feedback",
+  "firstname": "Jean",
+  "lastname": "Dupont",
+  "resourceTitle": "Analyse 2",
+  "resourceSlug": "analyse-2-integration",
+  "comment": "Une erreur semble présente page 12."
+}`,
+            },
+            {
+                title: 'Exemple de suggestion',
+                example: `{
+  "type": "suggestion",
+  "firstname": "Jean",
+  "lastname": "Dupont",
+  "contact": "jean.dupont@example.com",
+  "resourceLink": "https://example.com/ressource.pdf",
+  "consent": true
+}`,
+            },
+        ],
         parameters: [
             { name: 'type', required: true, type: 'string', description: '`feedback` ou `suggestion`.' },
             { name: 'firstname', required: true, type: 'string', description: 'Prénom de l’expéditeur.' },
@@ -147,7 +183,7 @@ export default function DocumentationPage() {
 
                             {endpoint.parameters && (
                                 <div className="api-section">
-                                    <h2>Corps de la requête</h2>
+                                    <h2>{endpoint.method === 'GET' ? 'Paramètres de requête' : 'Corps de la requête'}</h2>
                                     <div className="api-table-wrap">
                                         <table className="api-table">
                                             <thead>
@@ -163,32 +199,30 @@ export default function DocumentationPage() {
                                                     <tr key={parameter.name}>
                                                         <td><code>{parameter.name}</code></td>
                                                         <td>{parameter.type}</td>
-                                                        <td>{parameter.required === true ? 'Obligatoire' : `Requis pour ${parameter.required}`}</td>
+                                                        <td>{parameter.required === true ? 'Obligatoire' : parameter.required === false ? 'Optionnel' : `Requis pour ${parameter.required}`}</td>
                                                         <td>{parameter.description}</td>
                                                     </tr>
                                                 ))}
                                             </tbody>
                                         </table>
                                     </div>
+                                </div>
+                            )}
 
-                                    <h3>Exemple de body</h3>
-                                    <pre><code>{`{
-  "type": "feedback",
-  "firstname": "Jean",
-  "lastname": "Dupont",
-  "resourceTitle": "Analyse 2",
-  "resourceSlug": "analyse-2-integration",
-  "comment": "Une erreur semble présente page 12."
-}`}</code></pre>
-                                    <h3>Exemple de suggestion</h3>
-                                    <pre><code>{`{
-  "type": "suggestion",
-  "firstname": "Jean",
-  "lastname": "Dupont",
-  "contact": "jean.dupont@example.com",
-  "resourceLink": "https://example.com/ressource.pdf",
-  "consent": true
-}`}</code></pre>
+                            {endpoint.bodyExamples?.map((bodyExample) => (
+                                <div className="api-section" key={bodyExample.title}>
+                                    <h3>{bodyExample.title}</h3>
+                                    <pre><code>{bodyExample.example}</code></pre>
+                                </div>
+                            ))}
+
+                            {endpoint.calendarLinkBuilder && (
+                                <div className="api-section">
+                                    <h2>Générer le lien iCalendar</h2>
+                                    <p className="api-description">
+                                        Sélectionnez les matières sur <code>/timetable</code>, cliquez sur « Partager », puis utilisez ou copiez le lien affiché sous « Abonnement calendrier (.ics) ». Vous pouvez aussi construire directement le lien ci-dessous.
+                                    </p>
+                                    <CalendarLinkBuilder courses={courses} />
                                 </div>
                             )}
 
