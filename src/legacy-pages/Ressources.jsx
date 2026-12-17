@@ -320,7 +320,7 @@ export default function Ressources() {
         activeTree
     ]);
 
-    // Fusion des enfants du dossier courant avec les éléments spéciaux (simulateur et décompte avant les vacances) pour l'affichage
+    // Fusion des enfants du dossier courant avec les éléments spéciaux pour l'affichage
 
     const unifiedRootChildren = useMemo(() => {
         if (pathStack.length > 0) {
@@ -338,6 +338,13 @@ export default function Ressources() {
             type: 'link'
         };
 
+        const timetableItem = {
+            isTimetable: true,
+            title: 'Emploi du temps',
+            name: 'timetable',
+            type: 'link'
+        };
+
         const vacationCountdownItem = {
             isVacationCountdown: true,
             title: 'Décompte avant les vacances',
@@ -347,6 +354,7 @@ export default function Ressources() {
 
         return [
             ...currentFolderChildren,
+            timetableItem,
             simulatorItem,
             vacationCountdownItem
         ];
@@ -1270,6 +1278,55 @@ export default function Ressources() {
 
                                                                     </a>
 
+                                                                </li>
+                                                            );
+                                                        }
+
+                                                        if (
+                                                            item.isTimetable
+                                                        ) {
+                                                            return (
+                                                                <li key="timetable-link">
+                                                                    <a
+                                                                        href="/timetable"
+                                                                        className="apple-row"
+                                                                        style={{
+                                                                            textDecoration:
+                                                                                'none'
+                                                                        }}
+                                                                    >
+                                                                        <span
+                                                                            className="apple-row-leading"
+                                                                            aria-hidden="true"
+                                                                            style={{
+                                                                                background:
+                                                                                    'linear-gradient(135deg, #1e3a8a, #1e40af)',
+                                                                                color:
+                                                                                    '#fff'
+                                                                            }}
+                                                                        >
+                                                                            <i className="fas fa-calendar-alt" />
+                                                                        </span>
+
+                                                                        <span className="apple-row-copy">
+                                                                            <span
+                                                                                className="apple-row-title"
+                                                                                style={{
+                                                                                    fontWeight:
+                                                                                        '600'
+                                                                                }}
+                                                                            >
+                                                                                Emploi
+                                                                                du
+                                                                                temps
+                                                                            </span>
+
+                                                                            <span className="apple-row-meta">
+                                                                                Outil
+                                                                                interactif
+                                                                            </span>
+                                                                        </span>
+                                                                    </a>
                                                                 </li>
                                                             );
                                                         }
