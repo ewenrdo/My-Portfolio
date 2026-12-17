@@ -874,6 +874,68 @@
     white-space: pre-line;
 }
 
+.timetable-proposal-modal,
+.timetable-proposal-review-modal {
+    overflow-y: auto;
+}
+
+.timetable-proposal-honeypot {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+}
+
+.timetable-proposal-link {
+    display: block;
+    margin-top: 0.8rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #3446b3;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-decoration: underline;
+}
+
+.timetable-proposal-list {
+    display: grid;
+    gap: 0.65rem;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.timetable-proposal-item {
+    display: grid;
+    gap: 0.65rem;
+    padding: 0.75rem;
+    border: 1px solid #edf0f5;
+    border-radius: 0.7rem;
+    color: #303b52;
+    font-size: 0.78rem;
+
+    > div:first-child {
+        display: grid;
+        gap: 0.2rem;
+    }
+
+    span {
+        color: #667187;
+    }
+
+    p {
+        margin: 0.2rem 0 0;
+        white-space: pre-line;
+    }
+}
+
+.timetable-proposal-review-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
 .timetable-last-synced {
     display: block;
     margin-top: 1.25rem;
