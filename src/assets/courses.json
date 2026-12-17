@@ -11,7 +11,7 @@
     "code": "AC6",
     "name": "Anneaux et corps",
     "color": "#4f46e5",
-    "resourceUrl": null,
+    "resourceUrl": "https://ewenrdo.fr/ressources?slug=ac6",
     "category": "specifique_math"
   },
   {
@@ -46,14 +46,14 @@
     "code": "LO6",
     "name": "Logique",
     "color": "#d97706",
-    "resourceUrl": null,
+    "resourceUrl": "https://ewenrdo.fr/ressources?slug=lo6",
     "category": "tronc_commun"
   },
   {
     "code": "PR6",
     "name": "Programmation Réseaux",
     "color": "#dc2626",
-    "resourceUrl": null,
+    "resourceUrl": "https://ewenrdo.fr/ressources?slug=pr6",
     "category": "specifique_info"
   },
   {
@@ -75,7 +75,7 @@
     "code": "CR6",
     "name": "Cryptographie",
     "color": "#be123c",
-    "resourceUrl": null,
+    "resourceUrl": "https://ewenrdo.fr/ressources?slug=cr6",
     "category": "option_math"
   },
   {
@@ -145,7 +145,7 @@
     "code": "SI6",
     "name": "Sécurité Informatique",
     "color": "#9f1239",
-    "resourceUrl": null,
+    "resourceUrl": "https://ewenrdo.fr/ressources?slug=si6",
     "category": "option_info"
   },
   {

@@ -1568,6 +1568,16 @@
                         "title": "Notes de réunion de rentrée",
                         "date": "2026-09-04",
                         "slug": "notes-de-reunion-de-rentrée"
+                    },
+                    {
+                        "name": "Anneaux et corps",
+                        "slug": "ac6",
+                        "children": []
+                    },
+                    {
+                        "name": "Logique",
+                        "slug": "lo6",
+                        "children": []
                     }
                 ]
             },
@@ -2454,6 +2464,21 @@
                         "title": "Résumé des options au S6",
                         "date": "2026-12-10",
                         "slug": "info-l3-orientation-s6"
+                    },
+                    {
+                        "name": "Programmation Réseaux",
+                        "slug": "pr6",
+                        "children": []
+                    },
+                    {
+                        "name": "Sécurité Informatique",
+                        "slug": "si6",
+                        "children": []
+                    },
+                    {
+                        "name": "Cryptographie",
+                        "slug": "cr6",
+                        "children": []
                     }
                 ]
             }
