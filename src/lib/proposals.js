@@ -5,7 +5,7 @@ import courses from '../assets/courses.json';
 export const PENDING_KEY = 'timetable:pending';
 export const DRAFT_TTL = 900;
 export const MAX_PENDING = 30;
-export const ALLOWED_EMAIL_DOMAINS = ['etu.u-paris.fr', 'u-paris.fr'];
+export const ALLOWED_EMAIL_DOMAINS = ['etu.u-paris.fr', 'u-paris.fr', 'etu.u-pariscite.fr', 'u-pariscite.fr'];
 export const EMPTY_OVERRIDES = { customEvents: [], modifiedEvents: {}, hiddenEventIds: [], cancelledEventIds: [] };
 
 export function getRedis() {

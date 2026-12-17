@@ -10,13 +10,15 @@ Pour installer le projet, il vous suffit de cloner le dépôt et d'installer les
 npm install
 ```
 
-La fonctionnalité de proposition d’événements utilise Resend pour les emails de confirmation. Installez le client avec `npm install resend`, puis configurez les variables d’environnement `RESEND_API_KEY` et `RESEND_FROM_EMAIL` (adresse d’expédition vérifiée chez Resend). Le stockage Redis existant doit également être configuré avec `STORAGE_KV_REST_API_URL` et `STORAGE_KV_REST_API_TOKEN` ou `UPSTASH_REDIS_REST_URL` et `UPSTASH_REDIS_REST_TOKEN`.
-
 Pour lancer le projet, il vous suffit de lancer la commande suivante :
 
 ```bash
 npm start
 ```
+
+# Configuration de l'environnement
+
+_Non rédigé_
 
 # Auteur
 
