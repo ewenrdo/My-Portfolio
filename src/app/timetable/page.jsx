@@ -3,14 +3,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import courses from '../../assets/courses.json';
+import { ICS_SOURCES, mergeEvents, parseIcs } from '../../lib/timetable';
 
 const STORAGE_KEY = 'timetable-config';
+const ADMIN_STORAGE_KEY = 'timetable-admin-session';
 const DAYS = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
 const DAY_NAMES = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
 const START_HOUR = 8;
 const END_HOUR = 18;
 const TRACKS = ['CRYPTO', 'DATA', 'LIBRE'];
-const ALWAYS_DISPLAYED_COURSES = courses.filter((course) => course.alwaysDisplayed);
 const SELECTABLE_COURSES = courses.filter((course) => !course.alwaysDisplayed);
 
 function getTrackCourses(track) {
@@ -57,71 +58,13 @@ function getMonday(date) {
     return monday;
 }
 
-function parseIcsDate(value) {
-    const match = value?.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z?$/);
-    if (!match) return null;
-    const [, year, month, day, hours, minutes, seconds] = match;
-    return new Date(Number(year), Number(month) - 1, Number(day), Number(hours), Number(minutes), Number(seconds));
-}
-
-function parseIcs(ics, course) {
-    const unfolded = ics.replace(/\r\n[ \t]/g, '').replace(/\n[ \t]/g, '').split(/\r?\n/);
-    const events = [];
-    let current = null;
-
-    unfolded.forEach((line) => {
-        if (line === 'BEGIN:VEVENT') {
-            current = {};
-            return;
-        }
-        if (line === 'END:VEVENT') {
-            if (current?.start && current?.end) {
-                events.push({
-                    ...current,
-                    start: parseIcsDate(current.start),
-                    end: parseIcsDate(current.end),
-                    course,
-                });
-            }
-            current = null;
-            return;
-        }
-        if (!current) return;
-        const separator = line.indexOf(':');
-        if (separator < 0) return;
-        const property = line.slice(0, separator).split(';')[0];
-        const value = line.slice(separator + 1).replace(/\\n/gi, '\n').replace(/\\,/g, ',').replace(/\\;/g, ';');
-        if (property === 'SUMMARY') current.title = value;
-        if (property === 'DTSTART') current.start = value;
-        if (property === 'DTEND') current.end = value;
-        if (property === 'RRULE') current.rrule = value;
-        if (property === 'LOCATION') current.location = value;
-        if (property === 'DESCRIPTION') current.description = value;
-    });
-
-    return events.filter((event) => event.start && event.end);
-}
-
-function expandEvents(events, weekStart) {
-    return events.flatMap((event) => {
-        const weekdays = event.rrule?.match(/BYDAY=([^;]+)/)?.[1]?.split(',') || [];
-        if (!weekdays.length) {
-            return event.start >= weekStart && event.start < new Date(weekStart.getTime() + 7 * 86400000) ? [event] : [];
-        }
-        return DAYS.flatMap((day, index) => {
-            const date = new Date(weekStart);
-            date.setDate(weekStart.getDate() + index);
-            if (!weekdays.includes(day) || date < new Date(event.start.getFullYear(), event.start.getMonth(), event.start.getDate())) return [];
-            const start = new Date(date);
-            start.setHours(event.start.getHours(), event.start.getMinutes(), event.start.getSeconds(), 0);
-            const end = new Date(start.getTime() + event.end.getTime() - event.start.getTime());
-            return [{ ...event, start, end }];
-        });
-    }).sort((first, second) => first.start - second.start);
-}
-
 function formatTime(date) {
     return date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+}
+
+function toLocalDateTime(date) {
+    const pad = (value) => String(value).padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
 function getVideoLink(event) {
@@ -171,6 +114,17 @@ export default function TimetablePage() {
     const [viewMode, setViewMode] = useState(null);
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedEvent, setSelectedEvent] = useState(null);
+    const [overrides, setOverrides] = useState({ customEvents: [], modifiedEvents: {}, hiddenEventIds: [], cancelledEventIds: [] });
+    const [isAdmin, setIsAdmin] = useState(false);
+    const [adminToken, setAdminToken] = useState('');
+    const [adminSecret, setAdminSecret] = useState('');
+    const [adminOpen, setAdminOpen] = useState(false);
+    const [adminError, setAdminError] = useState('');
+    const [editorOpen, setEditorOpen] = useState(false);
+    const [editingEvent, setEditingEvent] = useState(null);
+    const [eventForm, setEventForm] = useState({ courseCode: 'DLMI', title: '', start: '', end: '', location: '', description: '' });
+    const [hiddenEventsOpen, setHiddenEventsOpen] = useState(false);
+    const [savingEvent, setSavingEvent] = useState(false);
     const dialogRef = useRef(null);
     const focusReturnRef = useRef(null);
 
@@ -189,7 +143,15 @@ export default function TimetablePage() {
     }, []);
 
     useEffect(() => {
-        const dialogIsOpen = modalOpen || shareOpen || Boolean(selectedEvent);
+        const secret = sessionStorage.getItem(ADMIN_STORAGE_KEY);
+        if (secret) {
+            setAdminToken(secret);
+            setIsAdmin(true);
+        }
+    }, []);
+
+    useEffect(() => {
+        const dialogIsOpen = modalOpen || shareOpen || Boolean(selectedEvent) || adminOpen || editorOpen || hiddenEventsOpen;
         if (!dialogIsOpen) {
             if (focusReturnRef.current?.isConnected) focusReturnRef.current.focus();
             focusReturnRef.current = null;
@@ -198,9 +160,9 @@ export default function TimetablePage() {
 
         const dialog = dialogRef.current;
         if (!dialog) return undefined;
-        const focusableSelector = 'button:not([disabled]), input:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
+        const focusableSelector = 'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, a[href], [tabindex]:not([tabindex="-1"])';
         const focusableElements = Array.from(dialog.querySelectorAll(focusableSelector));
-        (focusableElements[0] || dialog).focus();
+        (dialog.querySelector('[autofocus]') || focusableElements[0] || dialog).focus();
 
         function handleDialogKeyDown(event) {
             if (event.key === 'Escape') {
@@ -208,6 +170,9 @@ export default function TimetablePage() {
                 setModalOpen(false);
                 setShareOpen(false);
                 setSelectedEvent(null);
+                setAdminOpen(false);
+                setEditorOpen(false);
+                setHiddenEventsOpen(false);
                 return;
             }
             if (event.key !== 'Tab') return;
@@ -232,7 +197,7 @@ export default function TimetablePage() {
 
         dialog.addEventListener('keydown', handleDialogKeyDown);
         return () => dialog.removeEventListener('keydown', handleDialogKeyDown);
-    }, [modalOpen, shareOpen, selectedEvent]);
+    }, [modalOpen, shareOpen, selectedEvent, adminOpen, editorOpen, hiddenEventsOpen]);
 
     useEffect(() => {
         const params = new URLSearchParams(window.location.search);
@@ -263,17 +228,24 @@ export default function TimetablePage() {
         if (!initialized) return;
         let cancelled = false;
         setLastSyncedAt(null);
-        const coursesToLoad = [
-            ...ALWAYS_DISPLAYED_COURSES,
-            ...activeCodes.map((code) => SELECTABLE_COURSES.find((course) => course.code === code)).filter(Boolean),
-        ];
-        Promise.all(coursesToLoad.map(async (course) => {
-            const response = await fetch(course.icsUrl);
-            if (!response.ok) throw new Error(`Impossible de charger ${course.code}`);
-            return parseIcs(await response.text(), course);
-        })).then((sets) => {
+        const calendarRequest = Promise.all(ICS_SOURCES.map(async (url) => {
+            const response = await fetch(`/api/ics?url=${encodeURIComponent(url)}`);
+            if (!response.ok) throw new Error('Impossible de charger le calendrier');
+            return parseIcs(await response.text(), courses);
+        }));
+        const overridesRequest = fetch('/api/overrides', { cache: 'no-store' })
+            .then((response) => {
+                if (!response.ok) throw new Error('Modifications indisponibles');
+                return response.json();
+            })
+            .catch(() => {
+                if (!cancelled) setNotice('Les modifications partagées sont temporairement indisponibles.');
+                return { customEvents: [], modifiedEvents: {}, hiddenEventIds: [], cancelledEventIds: [] };
+            });
+        Promise.all([calendarRequest, overridesRequest]).then(([sets, nextOverrides]) => {
             if (!cancelled) {
                 setEvents(sets.flat());
+                setOverrides(nextOverrides);
                 setLastSyncedAt(new Date());
             }
         }).catch(() => {
@@ -283,9 +255,30 @@ export default function TimetablePage() {
             }
         });
         return () => { cancelled = true; };
-    }, [activeCodes, initialized]);
+    }, [initialized]);
 
-    const weekEvents = useMemo(() => expandEvents(events, weekStart), [events, weekStart]);
+    useEffect(() => {
+        if (!initialized) return undefined;
+        const refreshOverrides = async () => {
+            try {
+                const response = await fetch('/api/overrides', { cache: 'no-store' });
+                if (response.ok) setOverrides(await response.json());
+            } catch {
+                setNotice('Les modifications partagées sont temporairement indisponibles.');
+            }
+        };
+        const interval = window.setInterval(refreshOverrides, 15000);
+        document.addEventListener('visibilitychange', refreshOverrides);
+        return () => {
+            window.clearInterval(interval);
+            document.removeEventListener('visibilitychange', refreshOverrides);
+        };
+    }, [initialized]);
+
+    const { events: weekEvents, hiddenEvents } = useMemo(
+        () => mergeEvents(events, overrides, weekStart, activeCodes, courses),
+        [events, overrides, weekStart, activeCodes],
+    );
     const days = useMemo(() => DAYS.map((_, index) => {
         const date = new Date(weekStart);
         date.setDate(weekStart.getDate() + index);
@@ -308,6 +301,109 @@ export default function TimetablePage() {
     function openEventDetails(event) {
         focusReturnRef.current = document.activeElement;
         setSelectedEvent(event);
+    }
+
+    function openEventEditor(event = null) {
+        focusReturnRef.current = document.activeElement;
+        setEditingEvent(event);
+        setEventForm({
+            courseCode: event?.course.code || 'DLMI',
+            title: event?.title || '',
+            start: event ? toLocalDateTime(event.start) : '',
+            end: event ? toLocalDateTime(event.end) : '',
+            location: event?.location || '',
+            description: event?.description || '',
+        });
+        setNotice('');
+        setEditorOpen(true);
+    }
+
+    async function verifyAdmin(event) {
+        event.preventDefault();
+        setAdminError('');
+        try {
+            const response = await fetch('/api/admin/verify', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ secret: adminSecret }),
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || 'Mot de passe incorrect.');
+            sessionStorage.setItem(ADMIN_STORAGE_KEY, data.sessionToken);
+            setAdminToken(data.sessionToken);
+            setIsAdmin(true);
+            setAdminOpen(false);
+            setAdminSecret('');
+        } catch (error) {
+            setAdminError(error.message || 'Connexion impossible.');
+        }
+    }
+
+    async function saveEvent(event) {
+        event.preventDefault();
+        setSavingEvent(true);
+        setNotice('');
+        const action = !editingEvent ? 'add-custom' : editingEvent.isCustom ? 'update-custom' : 'modify';
+        const payload = {
+            courseCode: eventForm.courseCode,
+            title: eventForm.title.trim(),
+            start: eventForm.start,
+            end: eventForm.end,
+            location: eventForm.location.trim(),
+            description: eventForm.description.trim(),
+        };
+        try {
+            const response = await fetch('/api/overrides', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: 'Bearer ' + adminToken,
+                },
+                body: JSON.stringify({
+                    action,
+                    id: editingEvent?.occurrenceId,
+                    event: payload,
+                }),
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || 'Enregistrement impossible.');
+            setOverrides(data);
+            setEditorOpen(false);
+            setSelectedEvent(null);
+            setNotice('Les modifications sont visibles par tous les visiteurs.');
+        } catch (error) {
+            setNotice(error.message || 'Enregistrement impossible.');
+        } finally {
+            setSavingEvent(false);
+        }
+    }
+
+    async function changeOverride(method, action, id) {
+        try {
+            const response = await fetch('/api/overrides', {
+                method,
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: 'Bearer ' + adminToken,
+                },
+                body: JSON.stringify({ action, id }),
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || 'Modification impossible.');
+            setOverrides(data);
+            setSelectedEvent(null);
+            setHiddenEventsOpen(false);
+            setNotice('Les modifications sont visibles par tous les visiteurs.');
+        } catch (error) {
+            setNotice(error.message || 'Modification impossible.');
+        }
+    }
+
+    function logoutAdmin() {
+        sessionStorage.removeItem(ADMIN_STORAGE_KEY);
+        setAdminToken('');
+        setAdminSecret('');
+        setIsAdmin(false);
     }
 
     function saveConfiguration() {
@@ -375,12 +471,23 @@ export default function TimetablePage() {
                     </div>
                 </div>
                 <div className="timetable-actions">
+                    <button type="button" className={`timetable-config-button ${isAdmin ? 'is-admin' : ''}`} aria-label={isAdmin ? 'Afficher les événements masqués' : 'Connexion administrateur'} title={isAdmin ? 'Mode administrateur' : 'Connexion administrateur'} onClick={(event) => {
+                        focusReturnRef.current = event.currentTarget;
+                        if (isAdmin) setHiddenEventsOpen(true);
+                        else {
+                            setAdminError('');
+                            setAdminOpen(true);
+                        }
+                    }}>
+                        <i className={`fas ${isAdmin ? 'fa-lock-open' : 'fa-lock'}`} aria-hidden="true" />
+                    </button>
                     <button type="button" className="timetable-config-button" aria-label="Configurer mon EDT" title="Configurer mon EDT" onClick={(event) => {
                         focusReturnRef.current = event.currentTarget;
                         setModalOpen(true);
                     }}>
                         <i className="fas fa-cog" aria-hidden="true" />
                     </button>
+                    {isAdmin && <button type="button" className="timetable-button" onClick={() => openEventEditor()}>+ Ajouter</button>}
                     <button type="button" className="timetable-button timetable-share-button" onClick={makeShareLink}>
                         <svg viewBox="0 0 24 24" aria-hidden="true">
                             <circle cx="18" cy="5" r="3" />
@@ -392,6 +499,13 @@ export default function TimetablePage() {
                     </button>
                 </div>
             </header>
+            {isAdmin && (
+                <div className="timetable-admin-banner" role="status">
+                    <strong>Mode Admin actif</strong>
+                    <button type="button" className="timetable-button is-secondary" onClick={() => setHiddenEventsOpen(true)}>Événements masqués</button>
+                    <button type="button" className="timetable-button is-secondary" onClick={logoutAdmin}>Déconnexion</button>
+                </div>
+            )}
             <Link href="/" className="timetable-home-floating" aria-label="Retour à l’accueil" title="Retour à l’accueil">
                 <i className="fas fa-home" aria-hidden="true" />
             </Link>
@@ -456,8 +570,9 @@ export default function TimetablePage() {
                                             const height = Math.max(1, Math.min(duration / 60 * 64, 10 * 64 - top));
                                             return (
                                                 <article
-                                                    className="timetable-event"
-                                                    key={`${event.course.code}-${event.title}-${event.start.toISOString()}`}
+                                                    className={`timetable-event ${event.isOverridden ? 'is-overridden' : ''} ${event.isCustom ? 'is-custom' : ''} ${event.isCancelled ? 'is-cancelled' : ''}`}
+                                                    key={event.occurrenceId}
+                                                    title={event.isCancelled ? 'Annulé' : event.isOverridden ? 'Modifié manuellement' : event.isCustom ? 'Ajouté manuellement' : undefined}
                                                     role="button"
                                                     tabIndex={0}
                                                     aria-label={`${event.course.name}, ${formatTime(event.start)} à ${formatTime(event.end)}. Afficher les détails`}
@@ -476,6 +591,10 @@ export default function TimetablePage() {
                                                         width: `calc(${100 / event.laneCount}% - 6px)`,
                                                     }}
                                                 >
+                                                    {event.isCancelled && <span className="timetable-cancelled-banner">Annulé</span>}
+                                                    {!event.isCancelled && (event.isOverridden || event.isCustom) && (
+                                                        <span className="timetable-event-badge">{event.isOverridden ? 'Modifié' : 'Ajouté'}</span>
+                                                    )}
                                                     <strong>{event.course.code}</strong>
                                                     <span className="timetable-event-title">{event.title}</span>
                                                     <span>{formatTime(event.start)} – {formatTime(event.end)}</span>
@@ -524,6 +643,96 @@ export default function TimetablePage() {
                 </div>
             )}
 
+            {adminOpen && (
+                <div className="timetable-modal-backdrop" role="presentation" onMouseDown={(event) => {
+                    if (event.target === event.currentTarget) setAdminOpen(false);
+                }}>
+                    <section className="timetable-modal timetable-admin-modal" ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="timetable-admin-title">
+                        <button type="button" className="timetable-icon-button timetable-modal-close" aria-label="Fermer la connexion" onClick={() => setAdminOpen(false)}>×</button>
+                        <span className="timetable-eyebrow">Accès réservé</span>
+                        <h2 id="timetable-admin-title">Connexion administrateur</h2>
+                        <form onSubmit={verifyAdmin}>
+                            <label className="timetable-search">
+                                <span>Mot de passe administrateur</span>
+                                <input autoFocus type="password" autoComplete="current-password" value={adminSecret} onChange={(event) => setAdminSecret(event.target.value)} required />
+                            </label>
+                            {adminError && <p className="timetable-form-error" role="alert">{adminError}</p>}
+                            <div className="timetable-modal-footer">
+                                <button type="button" className="timetable-button is-secondary" onClick={() => setAdminOpen(false)}>Annuler</button>
+                                <button type="submit" className="timetable-button">Se connecter</button>
+                            </div>
+                        </form>
+                    </section>
+                </div>
+            )}
+
+            {editorOpen && (
+                <div className="timetable-modal-backdrop" role="presentation" onMouseDown={(event) => {
+                    if (event.target === event.currentTarget) setEditorOpen(false);
+                }}>
+                    <section className="timetable-modal timetable-editor-modal" ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="timetable-editor-title">
+                        <button type="button" className="timetable-icon-button timetable-modal-close" aria-label="Fermer le formulaire" onClick={() => setEditorOpen(false)}>×</button>
+                        <span className="timetable-eyebrow">Mode administrateur</span>
+                        <h2 id="timetable-editor-title">{editingEvent ? 'Modifier l’événement' : 'Ajouter un événement'}</h2>
+                        <form onSubmit={saveEvent}>
+                            <label className="timetable-search">
+                                <span>Matière</span>
+                                <select value={eventForm.courseCode} onChange={(event) => setEventForm({ ...eventForm, courseCode: event.target.value })}>
+                                    {courses.map((course) => <option value={course.code} key={course.code}>{course.code} · {course.name}</option>)}
+                                </select>
+                            </label>
+                            <label className="timetable-search">
+                                <span>Titre</span>
+                                <input value={eventForm.title} onChange={(event) => setEventForm({ ...eventForm, title: event.target.value })} maxLength={200} required />
+                            </label>
+                            <div className="timetable-form-row">
+                                <label className="timetable-search">
+                                    <span>Début</span>
+                                    <input type="datetime-local" value={eventForm.start} onChange={(event) => setEventForm({ ...eventForm, start: event.target.value })} required />
+                                </label>
+                                <label className="timetable-search">
+                                    <span>Fin</span>
+                                    <input type="datetime-local" value={eventForm.end} onChange={(event) => setEventForm({ ...eventForm, end: event.target.value })} required />
+                                </label>
+                            </div>
+                            <label className="timetable-search">
+                                <span>Lieu</span>
+                                <input value={eventForm.location} onChange={(event) => setEventForm({ ...eventForm, location: event.target.value })} />
+                            </label>
+                            <label className="timetable-search">
+                                <span>Description</span>
+                                <textarea value={eventForm.description} onChange={(event) => setEventForm({ ...eventForm, description: event.target.value })} rows={3} />
+                            </label>
+                            <div className="timetable-modal-footer">
+                                <button type="button" className="timetable-button is-secondary" onClick={() => setEditorOpen(false)}>Annuler</button>
+                                <button type="submit" className="timetable-button" disabled={savingEvent}>{savingEvent ? 'Enregistrement…' : 'Enregistrer'}</button>
+                            </div>
+                        </form>
+                    </section>
+                </div>
+            )}
+
+            {hiddenEventsOpen && (
+                <div className="timetable-modal-backdrop" role="presentation" onMouseDown={(event) => {
+                    if (event.target === event.currentTarget) setHiddenEventsOpen(false);
+                }}>
+                    <section className="timetable-modal timetable-hidden-modal" ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="timetable-hidden-title">
+                        <button type="button" className="timetable-icon-button timetable-modal-close" aria-label="Fermer les événements masqués" onClick={() => setHiddenEventsOpen(false)}>×</button>
+                        <span className="timetable-eyebrow">Mode administrateur</span>
+                        <h2 id="timetable-hidden-title">Événements masqués</h2>
+                        <div className="timetable-hidden-list">
+                            {hiddenEvents.map((event) => (
+                                <div className="timetable-hidden-item" key={event.occurrenceId}>
+                                    <span><strong>{event.course.code} · {event.title}</strong><small>{event.start.toLocaleDateString('fr-FR')} · {formatTime(event.start)}</small></span>
+                                    <button type="button" className="timetable-button is-secondary" onClick={() => changeOverride('DELETE', 'unhide', event.occurrenceId)}>Réafficher</button>
+                                </div>
+                            ))}
+                            {!hiddenEvents.length && <p>Aucun événement masqué.</p>}
+                        </div>
+                    </section>
+                </div>
+            )}
+
             {shareOpen && (
                 <div className="timetable-modal-backdrop" role="presentation" onMouseDown={(event) => {
                     if (event.target === event.currentTarget) setShareOpen(false);
@@ -543,7 +752,7 @@ export default function TimetablePage() {
                 </div>
             )}
 
-            {selectedEvent && (
+            {selectedEvent && !editorOpen && (
                 <div className="timetable-modal-backdrop" role="presentation" onMouseDown={(event) => {
                     if (event.target === event.currentTarget) setSelectedEvent(null);
                 }}>
@@ -552,6 +761,17 @@ export default function TimetablePage() {
                         <span className="timetable-event-code" style={{ '--course-color': selectedEvent.course.color }}>{selectedEvent.course.code}</span>
                         <h2 id="timetable-event-title">{selectedEvent.course.name}</h2>
                         <p className="timetable-event-detail-title">{selectedEvent.title}</p>
+                        {selectedEvent.isCancelled && <div className="timetable-cancelled-notice">Annulé</div>}
+                        {selectedEvent.isOverridden && (
+                            <div className="timetable-override-notice">
+                                ⚠️ Cet événement a été modifié manuellement par rapport à l’EDT officiel.
+                                <small>
+                                    Horaire officiel : <s>{selectedEvent.originalEvent.start.toLocaleDateString('fr-FR')} · {formatTime(selectedEvent.originalEvent.start)} – {formatTime(selectedEvent.originalEvent.end)}</s>
+                                    {selectedEvent.originalEvent.location && <> · <s>{selectedEvent.originalEvent.location}</s></>}
+                                </small>
+                            </div>
+                        )}
+                        {selectedEvent.isCustom && <div className="timetable-custom-notice"><i className="fas fa-screwdriver-wrench me-2" aria-hidden="true" /> Cet événement a été ajouté manuellement par un administrateur.</div>}
                         <p>{selectedEvent.start.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · {formatTime(selectedEvent.start)} – {formatTime(selectedEvent.end)}</p>
                         {selectedEvent.location && <p><strong>Lieu :</strong> {selectedEvent.location}</p>}
                         {selectedEvent.description && <p className="timetable-event-description">{selectedEvent.description}</p>}
@@ -559,6 +779,25 @@ export default function TimetablePage() {
                             {getVideoLink(selectedEvent) && <a className="timetable-button is-visio" style={{ '--course-color': selectedEvent.course.color }} href={getVideoLink(selectedEvent)} target="_blank" rel="noopener noreferrer">Rejoindre la visio ↗</a>}
                             {getResourceLink(selectedEvent) && <a className="timetable-button is-secondary" href={getResourceLink(selectedEvent)} target="_blank" rel="noopener noreferrer">Ressources du cours ↗</a>}
                         </div>
+                        {isAdmin && (
+                            <div className="timetable-admin-event-actions">
+                                <button type="button" className="timetable-button" onClick={() => openEventEditor(selectedEvent)}>Modifier</button>
+                                {selectedEvent.isCustom
+                                    ? <button type="button" className="timetable-button is-danger" onClick={() => changeOverride('DELETE', 'delete-custom', selectedEvent.occurrenceId)}>Supprimer</button>
+                                    : (
+                                        <details className="timetable-event-action-menu">
+                                            <summary className="timetable-button is-secondary">Actions <i className="fas fa-chevron-down" aria-hidden="true" /></summary>
+                                            <div className="timetable-event-action-options">
+                                                {selectedEvent.isOverridden && <button type="button" className="timetable-button is-secondary" onClick={() => changeOverride('DELETE', 'restore', selectedEvent.occurrenceId)}>Rétablir l’officiel</button>}
+                                                <button type="button" className="timetable-button is-danger" onClick={() => changeOverride('POST', 'hide', selectedEvent.occurrenceId)}>Masquer l’événement</button>
+                                                {selectedEvent.isCancelled
+                                                    ? <button type="button" className="timetable-button is-secondary" onClick={() => changeOverride('DELETE', 'uncancel', selectedEvent.occurrenceId)}>Rétablir l’événement</button>
+                                                    : <button type="button" className="timetable-button is-secondary" onClick={() => changeOverride('POST', 'cancel', selectedEvent.occurrenceId)}>Annuler l’événement</button>}
+                                            </div>
+                                        </details>
+                                    )}
+                            </div>
+                        )}
                         <small className="timetable-last-synced">
                             Dernière synchronisation : {lastSyncedAt ? lastSyncedAt.toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : 'en cours'}
                         </small>
