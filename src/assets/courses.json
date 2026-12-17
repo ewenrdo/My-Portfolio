@@ -8,6 +8,14 @@
     "alwaysDisplayed": true
   },
   {
+    "code": "TT",
+    "name": "Tutrat",
+    "color": "#fcba03",
+    "resourceUrl": null,
+    "category": "tronc_commun",
+    "alwaysDisplayed": true
+  },
+  {
     "code": "AC6",
     "name": "Anneaux et corps",
     "color": "#4f46e5",
