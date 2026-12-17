@@ -780,7 +780,7 @@
 
 .timetable-share-modal {
     align-items: center;
-    width: min(100%, 34rem);
+    width: min(100%, 54rem);
     overflow-y: auto;
     text-align: center;
 
@@ -792,6 +792,19 @@
         min-height: 1.5rem;
         margin: 0.25rem 0 1rem;
     }
+}
+
+.timetable-share-content {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+    width: 100%;
+}
+
+.timetable-share-content .timetable-share-section {
+    padding: 1rem;
+    border: 1px solid #e8ebf1;
+    border-radius: 0.85rem;
 }
 
 .timetable-share-emoji {

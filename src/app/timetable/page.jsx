@@ -698,7 +698,7 @@ export default function TimetablePage() {
                             title="Proposer un événement"
                             onClick={() => openProposalForm()}
                         >
-                            <i className="fas fa-calendar-plus" aria-hidden="true" />
+                            <i className="fas fa-calendar-plus me-2" aria-hidden="true" />
                             <span>Proposer un événement</span>
                         </button>
                     )}
@@ -1079,26 +1079,28 @@ export default function TimetablePage() {
                         <span className="timetable-share-emoji" role="img" aria-label="Presse-papiers">📋</span>
                         <h2 id="timetable-share-title">Partager mon emploi du temps</h2>
                         <p role="status">{copyStatus || 'Partagez ou abonnez-vous à votre emploi du temps.'}</p>
-                        <div className="timetable-share-section">
-                            <h3>Lien de partage web</h3>
-                            <label className="timetable-share-field" htmlFor="timetable-share-url">À envoyer à vos camarades</label>
-                            <input id="timetable-share-url" className="timetable-share-input" readOnly value={shareUrl} onFocus={(event) => event.target.select()} onClick={(event) => event.target.select()} />
-                            <button type="button" className="timetable-button is-secondary" onClick={() => copyShareLink(shareUrl)}>Copier le lien web</button>
-                        </div>
-                        <div className="timetable-share-section">
-                            <h3>Abonnement calendrier (.ics)</h3>
-                            <label className="timetable-share-field" htmlFor="timetable-calendar-url">Lien avec vos matières sélectionnées</label>
-                            <input id="timetable-calendar-url" className="timetable-share-input" readOnly value={calendarUrl} onFocus={(event) => event.target.select()} onClick={(event) => event.target.select()} />
-                            <div className="timetable-share-actions">
-                                <button type="button" className="timetable-button is-secondary" onClick={copyCalendarLink}>Copier le lien .ics</button>
-                                <a className="timetable-button" href={calendarUrl.replace(/^https?:/, 'webcal:')}>S’abonner avec webcal</a>
+                        <div className="timetable-share-content">
+                            <div className="timetable-share-section">
+                                <h3>Lien de partage web</h3>
+                                <label className="timetable-share-field" htmlFor="timetable-share-url">À envoyer à vos camarades</label>
+                                <input id="timetable-share-url" className="timetable-share-input" readOnly value={shareUrl} onFocus={(event) => event.target.select()} onClick={(event) => event.target.select()} />
+                                <button type="button" className="timetable-button is-secondary" onClick={() => copyShareLink(shareUrl)}>Copier le lien web</button>
                             </div>
-                            <ul className="timetable-calendar-instructions">
-                                <li><strong>Google Calendar :</strong> Paramètres → Ajouter un agenda → À partir de l’URL.</li>
-                                <li><strong>Proton Calendar :</strong> Paramètres → Calendriers → S’abonner à partir d’une URL.</li>
-                                <li><strong>Apple (iOS/macOS) :</strong> ajoutez un calendrier abonné et collez le lien .ics, ou utilisez le lien webcal.</li>
-                            </ul>
-                            <p className="timetable-calendar-note">Les événements annulés sont exclus de cet abonnement.</p>
+                            <div className="timetable-share-section">
+                                <h3>Abonnement calendrier (.ics)</h3>
+                                <label className="timetable-share-field" htmlFor="timetable-calendar-url">Lien avec vos matières sélectionnées</label>
+                                <input id="timetable-calendar-url" className="timetable-share-input" readOnly value={calendarUrl} onFocus={(event) => event.target.select()} onClick={(event) => event.target.select()} />
+                                <div className="timetable-share-actions">
+                                    <button type="button" className="timetable-button is-secondary" onClick={copyCalendarLink}>Copier le lien .ics</button>
+                                    <a className="timetable-button" href={calendarUrl.replace(/^https?:/, 'webcal:')}>S’abonner avec webcal</a>
+                                </div>
+                                <ul className="timetable-calendar-instructions">
+                                    <li><strong>Google Calendar :</strong> Paramètres → Ajouter un agenda → À partir de l’URL.</li>
+                                    <li><strong>Proton Calendar :</strong> Paramètres → Calendriers → S’abonner à partir d’une URL.</li>
+                                    <li><strong>Apple (iOS/macOS) :</strong> ajoutez un calendrier abonné et collez le lien .ics, ou utilisez le lien webcal.</li>
+                                </ul>
+                                <p className="timetable-calendar-note">Les événements annulés sont exclus de cet abonnement.</p>
+                            </div>
                         </div>
                         <div className="timetable-modal-footer">
                             <button type="button" className="timetable-button is-secondary" onClick={() => setShareOpen(false)}>Fermer</button>
