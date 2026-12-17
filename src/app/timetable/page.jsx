@@ -583,7 +583,7 @@ export default function TimetablePage() {
                 <div className="timetable-brand">
                     <div>
                         <span className="timetable-eyebrow">Semestre 6 · {track}</span>
-                        <h1>Emploi du temps</h1>
+                        <h1>Emploi du temps DLMI — Université Paris Cité</h1>
                     </div>
                 </div>
                 <div className="timetable-actions">
@@ -731,6 +731,12 @@ export default function TimetablePage() {
                     {!activeCodes.length && <p className="timetable-empty">Aucune matière sélectionnée. Configurez votre emploi du temps pour commencer.</p>}
                 </div>
             </section>
+            <footer className="timetable-seo-footer">
+                <p>
+                    Cet emploi du temps non officiel présente en temps réel les cours de la Double Licence Mathématiques et Informatique (DLMI) de l’Université Paris Cité, sur les campus Grands Moulins et Sophie Germain.
+                    {' '}Pour vérifier les informations, consultez aussi l’<a href="https://edt.math.univ-paris-diderot.fr/">EDT officiel de l’université</a>.
+                </p>
+            </footer>
 
             {modalOpen && (
                 <div className="timetable-modal-backdrop" role="presentation">

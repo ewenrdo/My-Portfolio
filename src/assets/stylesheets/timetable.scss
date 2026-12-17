@@ -196,6 +196,25 @@
     padding: 1rem clamp(0.75rem, 2vw, 1.75rem) 1.25rem;
 }
 
+.timetable-seo-footer {
+    flex: none;
+    padding: 0.3rem clamp(0.75rem, 2vw, 1.75rem) 0.5rem;
+    color: #667187;
+    font-size: 0.65rem;
+    line-height: 1.4;
+    text-align: center;
+
+    p {
+        margin: 0;
+    }
+
+    a {
+        color: #3446b3;
+        text-decoration: underline;
+        text-underline-offset: 0.12em;
+    }
+}
+
 .timetable-calendar-head {
     display: flex;
     flex-direction: column;
