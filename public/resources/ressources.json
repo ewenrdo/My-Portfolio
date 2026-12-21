@@ -914,6 +914,21 @@
                 "slug": "licence-3",
                 "children": [
                     {
+                        "name": "Anneaux et corps 6",
+                        "slug": "ac6",
+                        "children": []
+                    },
+                    {
+                        "name": "Logique 6",
+                        "slug": "lo6",
+                        "children": []
+                    },
+                    {
+                        "name": "Fonctions holomorphes 6",
+                        "slug": "fh6",
+                        "children": []
+                    },
+                    {
                         "name": "Groupes et Actions 5",
                         "slug": "ga5",
                         "children": [
@@ -1252,6 +1267,22 @@
                                 "slug": "pr5-td-ressources-visio",
                                 "children": [
                                     {
+                                        "name": "sujet0.pdf",
+                                        "path": "/resources/university/td-pr5/sujet0-pr5.pdf",
+                                        "credits": "Mathieu Merle.",
+                                        "title": "Sujet 0 pour l'examen",
+                                        "date": "2026-12-21",
+                                        "slug": "proba-5-sujet-0"
+                                    },
+                                    {
+                                        "name": "sujet0bis.pdf",
+                                        "path": "/resources/university/td-pr5/sujet0bis-pr5.pdf",
+                                        "credits": "Mathieu Merle.",
+                                        "title": "Sujet 0 (bis) pour l'examen",
+                                        "date": "2026-12-21",
+                                        "slug": "proba-5-sujet-0bis"
+                                    },
+                                    {
                                         "name": "programme.pdf",
                                         "path": "/resources/university/td-pr5/programme.pdf",
                                         "credits": "Mathieu Merle.",
@@ -1568,16 +1599,6 @@
                         "title": "Notes de réunion de rentrée",
                         "date": "2026-09-04",
                         "slug": "notes-de-reunion-de-rentrée"
-                    },
-                    {
-                        "name": "Anneaux et corps",
-                        "slug": "ac6",
-                        "children": []
-                    },
-                    {
-                        "name": "Logique",
-                        "slug": "lo6",
-                        "children": []
                     }
                 ]
             },
@@ -1968,7 +1989,22 @@
                 "slug": "licence-3-info",
                 "children": [
                     {
-                        "name": "Algorithmique",
+                        "name": "Programmation Réseaux 6",
+                        "slug": "pr6",
+                        "children": []
+                    },
+                    {
+                        "name": "Sécurité Informatique 6",
+                        "slug": "si6",
+                        "children": []
+                    },
+                    {
+                        "name": "Cryptographie 6",
+                        "slug": "cr6",
+                        "children": []
+                    },
+                    {
+                        "name": "Algorithmique 5",
                         "slug": "al5",
                         "children": [
                             {
@@ -2088,7 +2124,7 @@
                         ]
                     },
                     {
-                        "name": "Système d'exploitation",
+                        "name": "Système d'exploitation 5",
                         "slug": "sy5",
                         "children": [
                             {
@@ -2158,7 +2194,7 @@
                         ]
                     },
                     {
-                        "name": "Programmation fonctionnelle",
+                        "name": "Programmation fonctionnelle 5",
                         "slug": "pf5",
                         "children": [
                             {
@@ -2464,21 +2500,6 @@
                         "title": "Résumé des options au S6",
                         "date": "2026-12-10",
                         "slug": "info-l3-orientation-s6"
-                    },
-                    {
-                        "name": "Programmation Réseaux",
-                        "slug": "pr6",
-                        "children": []
-                    },
-                    {
-                        "name": "Sécurité Informatique",
-                        "slug": "si6",
-                        "children": []
-                    },
-                    {
-                        "name": "Cryptographie",
-                        "slug": "cr6",
-                        "children": []
                     }
                 ]
             }
