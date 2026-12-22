@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { NextResponse } from 'next/server';
-import { WIKI_CATEGORIES, validateWikiNote } from '../../../lib/wiki-data';
+import { validateWikiNote } from '../../../lib/wiki-data';
 import { getWikiNotes, getWikiRedis, WIKI_NOTES_KEY } from '../../../lib/wiki';
 import { isWikiAuthenticated } from '../../../lib/wiki-auth';
 
@@ -20,9 +20,9 @@ export async function GET(request) {
 
     try {
         const notes = await getWikiNotes();
-        const visibleNotes = notes.filter((note) => authenticated || note.isPrivate !== true);
+        const visibleNotes = notes.filter((note) => authenticated || note.isPrivate === false);
         const filteredNotes = visibility === 'public'
-            ? visibleNotes.filter((note) => note.isPrivate !== true)
+            ? visibleNotes.filter((note) => note.isPrivate === false)
             : visibility === 'private'
                 ? visibleNotes.filter((note) => note.isPrivate === true)
                 : visibleNotes;

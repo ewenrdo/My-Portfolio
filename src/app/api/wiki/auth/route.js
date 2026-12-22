@@ -4,7 +4,7 @@ import {
     isWikiAuthenticated,
     verifyWikiPassword,
     WIKI_SESSION_COOKIE,
-} from '../../../../../lib/wiki-auth';
+} from '../../../../lib/wiki-auth';
 
 export const dynamic = 'force-dynamic';
 
