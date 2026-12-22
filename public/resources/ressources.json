@@ -2178,8 +2178,48 @@
                                         "title": "Examen session 1",
                                         "date": "2026-09-03",
                                         "slug": "se5-annale-exam-s1"
+                                    },
+                                    {
+                                        "name": "examen_2023-2024_session1_SY5.pdf",
+                                        "path": "/resources/university/se5/examen_2023-2024_session1_SY5.pdf",
+                                        "credits": "Université Paris Cité, Dominique Poulalhon.",
+                                        "title": "Examen session 1 - 2023-2024",
+                                        "date": "2026-12-22",
+                                        "slug": "se5-annale-examen-2023-2024-session1"
+                                    },
+                                    {
+                                        "name": "examen_2024-2025_session1_SY5.pdf",
+                                        "path": "/resources/university/se5/examen_2024-2025_session1_SY5.pdf",
+                                        "credits": "Université Paris Cité, Dominique Poulalhon.",
+                                        "title": "Examen session 1 - 2024-2025",
+                                        "date": "2026-12-22",
+                                        "slug": "se5-annale-examen-2024-2025-session1"
+                                    },
+                                    {
+                                        "name": "examen_2025-2026_session1_SY5.pdf",
+                                        "path": "/resources/university/se5/examen_2025-2026_session1_SY5.pdf",
+                                        "credits": "Université Paris Cité, Dominique Poulalhon.",
+                                        "title": "Examen session 1 - 2025-2026",
+                                        "date": "2026-12-22",
+                                        "slug": "se5-annale-examen-2025-2026-session1"
                                     }
                                 ]
+                            },
+                            {
+                                "name": "base-qcm.pdf",
+                                "path": "/resources/university/se5/base-qcm.pdf",
+                                "credits": "Université Paris Cité, Dominique Poulalhon.",
+                                "title": "Banque de questions QCM",
+                                "date": "2026-12-22",
+                                "slug": "sy5-base-qcm"
+                            },
+                            {
+                                "name": "base-exos.md",
+                                "path": "/resources/university/se5/base-exos.md",
+                                "credits": "Université Paris Cité, Dominique Poulalhon.",
+                                "title": "Banque d'exercices-type",
+                                "date": "2026-12-22",
+                                "slug": "sy5-base-exercices"
                             },
                             {
                                 "name": "Site du cours de D. Poulalhon",
