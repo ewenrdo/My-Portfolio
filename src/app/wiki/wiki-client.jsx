@@ -41,7 +41,7 @@ function markdownInlineToHtml(value) {
     return html.replace(/\\([\\`*_{}\[\]#+.!|~-])/g, '$1');
 }
 
-function markdownToHtml(markdown) {
+function markdownToHtml(markdown, authenticated) {
     const lines = markdown.split(/\r?\n/);
     const html = [];
     let index = 0;
@@ -95,7 +95,7 @@ function markdownToHtml(markdown) {
                 const match = lines[index].match(matcher);
                 if (!match) break;
                 const item = isTask
-                    ? `<input type="checkbox" ${match[1].trim() ? 'checked' : ''} contenteditable="false"> ${markdownInlineToHtml(match[2])}`
+                    ? `<input type="checkbox" ${match[1].trim() ? 'checked' : ''} ${authenticated ? '' : 'disabled'} contenteditable="false"> ${markdownInlineToHtml(match[2])}`
                     : markdownInlineToHtml(match[1]);
                 items.push(`<li${isTask ? ' class="task-list-item"' : ''}>${item}</li>`);
                 index += 1;
@@ -229,11 +229,14 @@ export default function WikiClient() {
     const [confirmClose, setConfirmClose] = useState(false);
     const [editorKey, setEditorKey] = useState(0);
     const editorRef = useRef(null);
+    const editorContentRef = useRef('');
     const initialEditorRef = useRef('');
+    const selectionRef = useRef(null);
 
     async function loadNotes(isAuthenticated = authenticated) {
         const query = isAuthenticated ? `?visibility=${visibility}` : '';
         setNotes(await requestJson(`/api/wiki${query}`));
+        setError('');
     }
 
     const editorDirty = editor && JSON.stringify({
@@ -254,7 +257,10 @@ export default function WikiClient() {
                 const initialNotes = await requestJson(session.authenticated
                     ? `/api/wiki?visibility=${visibility}`
                     : '/api/wiki');
-                if (mounted) setNotes(initialNotes);
+                if (mounted) {
+                    setNotes(initialNotes);
+                    setError('');
+                }
             } catch (requestError) {
                 if (mounted) setError(requestError.message);
             } finally {
@@ -266,9 +272,9 @@ export default function WikiClient() {
     }, [visibility]);
 
     useEffect(() => {
-        if (!editor || !editorRef.current) return;
-        editorRef.current.innerHTML = markdownToHtml(editor.content || '');
-    }, [editorKey]);
+        if (!editorRef.current) return;
+        editorRef.current.innerHTML = markdownToHtml(editorContentRef.current, authenticated);
+    }, [editorKey, authenticated]);
 
     useEffect(() => {
         if (!editor && !loginOpen && !confirmClose) return undefined;
@@ -338,6 +344,7 @@ export default function WikiClient() {
         setError('');
         setMessage('');
         const nextEditor = note ? { ...EMPTY_EDITOR, ...note } : { ...EMPTY_EDITOR };
+        editorContentRef.current = nextEditor.content || '';
         initialEditorRef.current = JSON.stringify({
             title: nextEditor.title,
             content: nextEditor.content,
@@ -363,6 +370,12 @@ export default function WikiClient() {
 
     function formatEditor(command, value = null) {
         editorRef.current?.focus();
+        if (selectionRef.current) {
+            const selection = window.getSelection();
+            selection?.removeAllRanges();
+            selection?.addRange(selectionRef.current);
+            selectionRef.current = null;
+        }
         document.execCommand(command, false, value);
         if (editorRef.current) updateEditor({ content: htmlToMarkdown(editorRef.current.innerHTML) });
     }
@@ -489,6 +502,8 @@ export default function WikiClient() {
 
     function preventToolbarBlur(event) {
         event.preventDefault();
+        const selection = window.getSelection();
+        selectionRef.current = selection?.rangeCount ? selection.getRangeAt(0).cloneRange() : null;
     }
 
     function noteKeyDown(event, note) {
@@ -511,7 +526,7 @@ export default function WikiClient() {
                             <i className="fas fa-lock-open" aria-hidden="true" /><span>Déconnexion</span>
                         </button>
                     ) : (
-                        <button className="wiki-access-button" type="button" onClick={() => setLoginOpen(true)}>
+                        <button className="wiki-access-button" type="button" onClick={() => { setError(''); setLoginOpen(true); }}>
                             <i className="fas fa-lock" aria-hidden="true" /><span>Accès privé</span>
                         </button>
                     )}

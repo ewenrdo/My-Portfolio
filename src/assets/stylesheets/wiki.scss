@@ -350,6 +350,15 @@
         }
     }
 
+    .wiki-markdown li.task-list-item {
+        list-style: none;
+
+        > input[type='checkbox'] {
+            margin-right: 0.5rem;
+            accent-color: #3446b3;
+        }
+    }
+
     .wiki-visit-meta {
         margin-top: 0.75rem;
 
