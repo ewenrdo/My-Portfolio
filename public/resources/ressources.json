@@ -2092,6 +2092,30 @@
                                 "slug": "al5-ancien-poly"
                             },
                             {
+                                "name": "banque-vf.pdf",
+                                "path": "/resources/university/al5/banque-vf.pdf",
+                                "credits": "Université Paris Cité.",
+                                "title": "Banque de questions de VF",
+                                "date": "2026-12-22",
+                                "slug": "al5-banque-vf"
+                            },
+                            {
+                                "name": "banque-modelisation.pdf",
+                                "path": "/resources/university/al5/banque-modelisation.pdf",
+                                "credits": "Université Paris Cité.",
+                                "title": "Banque de questions de modélisation",
+                                "date": "2026-12-22",
+                                "slug": "al5-banque-vf"
+                            },
+                            {
+                                "name": "banque-DFS-BFS.pdf",
+                                "path": "/resources/university/al5/banque-DFS-BFS.pdf",
+                                "credits": "Université Paris Cité.",
+                                "title": "Banque de questions de DFS et BFS",
+                                "date": "2026-12-22",
+                                "slug": "al5-banque-DFS-BFS"
+                            },
+                            {
                                 "link": "https://youtu.be/ZmJOU_7JWi4?si=ZSbQEc-dRVmK5AxS",
                                 "name": "Algorithme de tri topologique (algorithme de Kahn)",
                                 "type": "link",
