@@ -3,8 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { WIKI_CATEGORIES } from '../../lib/wiki-data';
 import DockNav from '../../assets/components/DockNav';
+import { WIKI_CATEGORIES } from '../../lib/wiki-data';
 
 const EMPTY_EDITOR = {
     title: '',
@@ -13,6 +13,164 @@ const EMPTY_EDITOR = {
     isPrivate: false,
     visitMeta: null,
 };
+
+function escapeHtml(value) {
+    return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+}
+
+function safeUrl(value) {
+    try {
+        const url = new URL(value);
+        return ['http:', 'https:'].includes(url.protocol) ? url.href : '';
+    } catch {
+        return '';
+    }
+}
+
+function markdownInlineToHtml(value) {
+    let html = escapeHtml(value);
+    html = html.replace(/!\[([^\]]*)\]\((https?:\/\/[^)\s]+)\)/g, (_, alt, url) => (
+        `<img src="${escapeHtml(url)}" alt="${escapeHtml(alt)}">`
+    ));
+    html = html.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, (_, label, url) => (
+        `<a href="${escapeHtml(url)}">${label}</a>`
+    ));
+    html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    html = html.replace(/(?<!\*)\*([^*\n]+)\*(?!\*)/g, '<em>$1</em>');
+    html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
+    return html.replace(/\\([\\`*_{}\[\]#+.!|~-])/g, '$1');
+}
+
+function markdownToHtml(markdown) {
+    const lines = markdown.split(/\r?\n/);
+    const html = [];
+    let index = 0;
+
+    while (index < lines.length) {
+        const line = lines[index];
+        if (!line.trim()) {
+            index += 1;
+            continue;
+        }
+
+        if (/^```/.test(line)) {
+            const code = [];
+            index += 1;
+            while (index < lines.length && !/^```/.test(lines[index])) code.push(lines[index++]);
+            index += 1;
+            html.push(`<pre><code>${escapeHtml(code.join('\n'))}</code></pre>`);
+            continue;
+        }
+
+        const heading = line.match(/^(#{1,3})\s+(.+)$/);
+        if (heading) {
+            const level = heading[1].length;
+            html.push(`<h${level}>${markdownInlineToHtml(heading[2])}</h${level}>`);
+            index += 1;
+            continue;
+        }
+
+        if (/^\s*>\s?/.test(line)) {
+            const quote = [];
+            while (index < lines.length && /^\s*>\s?/.test(lines[index])) {
+                quote.push(markdownInlineToHtml(lines[index++].replace(/^\s*>\s?/, '')));
+            }
+            html.push(`<blockquote><p>${quote.join('<br>')}</p></blockquote>`);
+            continue;
+        }
+
+        const taskMatch = line.match(/^\s*[-*+]\s+\[([ xX])\]\s+(.*)$/);
+        const unorderedMatch = line.match(/^\s*[-*+]\s+(.*)$/);
+        const orderedMatch = line.match(/^\s*\d+\.\s+(.*)$/);
+        if (taskMatch || unorderedMatch || orderedMatch) {
+            const isTask = Boolean(taskMatch);
+            const isOrdered = Boolean(orderedMatch);
+            const items = [];
+            const matcher = isTask
+                ? /^\s*[-*+]\s+\[([ xX])\]\s+(.*)$/
+                : isOrdered
+                    ? /^\s*\d+\.\s+(.*)$/
+                    : /^\s*[-*+]\s+(.*)$/;
+            while (index < lines.length) {
+                const match = lines[index].match(matcher);
+                if (!match) break;
+                const item = isTask
+                    ? `<input type="checkbox" ${match[1].trim() ? 'checked' : ''} contenteditable="false"> ${markdownInlineToHtml(match[2])}`
+                    : markdownInlineToHtml(match[1]);
+                items.push(`<li${isTask ? ' class="task-list-item"' : ''}>${item}</li>`);
+                index += 1;
+            }
+            html.push(`<${isOrdered ? 'ol' : 'ul'}>${items.join('')}</${isOrdered ? 'ol' : 'ul'}>`);
+            continue;
+        }
+
+        const paragraph = [markdownInlineToHtml(line)];
+        index += 1;
+        while (index < lines.length && lines[index].trim()
+            && !/^(#{1,3})\s+/.test(lines[index])
+            && !/^```/.test(lines[index])
+            && !/^\s*(?:>|[-*+]\s|\d+\.\s)/.test(lines[index])) {
+            paragraph.push(markdownInlineToHtml(lines[index++]));
+        }
+        html.push(`<p>${paragraph.join('<br>')}</p>`);
+    }
+
+    return html.join('');
+}
+
+function escapeMarkdownText(value) {
+    return value.replace(/([\\`*_{}\[\]#+.!|~-])/g, '\\$1');
+}
+
+function htmlToMarkdown(source) {
+    const document = new DOMParser().parseFromString(source, 'text/html');
+
+    function inline(node) {
+        if (node.nodeType === Node.TEXT_NODE) return escapeMarkdownText(node.nodeValue || '');
+        if (node.nodeType !== Node.ELEMENT_NODE) return '';
+        const children = [...node.childNodes].map(inline).join('');
+        const tag = node.tagName.toLowerCase();
+        if (tag === 'strong' || tag === 'b') return `**${children}**`;
+        if (tag === 'em' || tag === 'i') return `*${children}*`;
+        if (tag === 'code') return `\`${children}\``;
+        if (tag === 'br') return '  \n';
+        if (tag === 'a') {
+            const href = safeUrl(node.getAttribute('href') || '');
+            return href ? `[${children}](${href})` : children;
+        }
+        if (tag === 'img') {
+            const src = safeUrl(node.getAttribute('src') || '');
+            return src ? `![${escapeMarkdownText(node.getAttribute('alt') || '')}](${src})` : '';
+        }
+        return children;
+    }
+
+    function block(node) {
+        if (node.nodeType === Node.TEXT_NODE) return escapeMarkdownText(node.nodeValue || '').trim();
+        if (node.nodeType !== Node.ELEMENT_NODE) return '';
+        const tag = node.tagName.toLowerCase();
+        if (/^h[1-3]$/.test(tag)) return `${'#'.repeat(Number(tag[1]))} ${[...node.childNodes].map(inline).join('')}`;
+        if (tag === 'p') return [...node.childNodes].map(inline).join('');
+        if (tag === 'blockquote') return [...node.children].map(block).join('\n').split('\n').map((line) => `> ${line}`).join('\n');
+        if (tag === 'pre') return `\`\`\`\n${node.textContent || ''}\n\`\`\``;
+        if (tag === 'ul' || tag === 'ol') {
+            const items = [...node.children].filter((child) => child.tagName.toLowerCase() === 'li');
+            return items.map((item, index) => {
+                const checkbox = item.querySelector(':scope > input[type="checkbox"]');
+                const marker = checkbox
+                    ? `- [${checkbox.checked ? 'x' : ' '}] `
+                    : tag === 'ol'
+                        ? `${index + 1}. `
+                        : '- ';
+                const text = [...item.childNodes].filter((child) => child !== checkbox).map(inline).join('');
+                return `${marker}${text}`;
+            }).join('\n');
+        }
+        return [...node.childNodes].map(inline).join('');
+    }
+
+    return [...document.body.children].map(block).filter(Boolean).join('\n\n').slice(0, 50000);
+}
 
 async function requestJson(url, options = {}) {
     const response = await fetch(url, {
@@ -25,6 +183,36 @@ async function requestJson(url, options = {}) {
     return data;
 }
 
+function NoteContent({ note, authenticated, onTaskChange }) {
+    let taskIndex = 0;
+    return (
+        <div className="wiki-markdown">
+            <ReactMarkdown
+                remarkPlugins={[remarkGfm]}
+                components={{
+                    img: ({ src, alt }) => {
+                        const url = typeof src === 'string' ? safeUrl(src) : '';
+                        return url ? <img src={url} alt={alt || ''} loading="lazy" /> : null;
+                    },
+                    input: ({ checked }) => {
+                        const index = taskIndex++;
+                        return (
+                            <input
+                                type="checkbox"
+                                checked={Boolean(checked)}
+                                disabled={!authenticated}
+                                onChange={(event) => onTaskChange(note, index, event.target.checked)}
+                            />
+                        );
+                    },
+                }}
+            >
+                {note.content || '*Cette note est vide.*'}
+            </ReactMarkdown>
+        </div>
+    );
+}
+
 export default function WikiClient() {
     const [notes, setNotes] = useState([]);
     const [authenticated, setAuthenticated] = useState(false);
@@ -35,16 +223,26 @@ export default function WikiClient() {
     const [password, setPassword] = useState('');
     const [loginOpen, setLoginOpen] = useState(false);
     const [editor, setEditor] = useState(null);
-    const [editorMode, setEditorMode] = useState('edit');
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState('');
     const [error, setError] = useState('');
-    const contentRef = useRef(null);
+    const [confirmClose, setConfirmClose] = useState(false);
+    const [editorKey, setEditorKey] = useState(0);
+    const editorRef = useRef(null);
+    const initialEditorRef = useRef('');
 
     async function loadNotes(isAuthenticated = authenticated) {
         const query = isAuthenticated ? `?visibility=${visibility}` : '';
         setNotes(await requestJson(`/api/wiki${query}`));
     }
+
+    const editorDirty = editor && JSON.stringify({
+        title: editor.title,
+        content: editor.content,
+        category: editor.category,
+        isPrivate: editor.isPrivate,
+        visitMeta: editor.visitMeta || null,
+    }) !== initialEditorRef.current;
 
     useEffect(() => {
         let mounted = true;
@@ -67,6 +265,28 @@ export default function WikiClient() {
         return () => { mounted = false; };
     }, [visibility]);
 
+    useEffect(() => {
+        if (!editor || !editorRef.current) return;
+        editorRef.current.innerHTML = markdownToHtml(editor.content || '');
+    }, [editorKey]);
+
+    useEffect(() => {
+        if (!editor && !loginOpen && !confirmClose) return undefined;
+        function handleEscape(event) {
+            if (event.key !== 'Escape') return;
+            if (confirmClose) {
+                setConfirmClose(false);
+            } else if (editor) {
+                if (editorDirty) setConfirmClose(true);
+                else setEditor(null);
+            } else {
+                setLoginOpen(false);
+            }
+        }
+        document.addEventListener('keydown', handleEscape);
+        return () => document.removeEventListener('keydown', handleEscape);
+    }, [editor, loginOpen, confirmClose, editorDirty]);
+
     const visibleNotes = useMemo(() => {
         const query = search.trim().toLocaleLowerCase('fr');
         return notes.filter((note) => (category === 'Toutes les catégories' || note.category === category)
@@ -79,10 +299,7 @@ export default function WikiClient() {
         setError('');
         setMessage('');
         try {
-            await requestJson('/api/wiki/auth', {
-                method: 'POST',
-                body: JSON.stringify({ password }),
-            });
+            await requestJson('/api/wiki/auth', { method: 'POST', body: JSON.stringify({ password }) });
             setPassword('');
             setLoginOpen(false);
             setAuthenticated(true);
@@ -96,6 +313,10 @@ export default function WikiClient() {
     }
 
     async function logout() {
+        if (editorDirty) {
+            setConfirmClose(true);
+            return;
+        }
         setBusy(true);
         setError('');
         setMessage('');
@@ -113,27 +334,91 @@ export default function WikiClient() {
         }
     }
 
-    function startEditor(note = null) {
+    function openNote(note = null) {
         setError('');
         setMessage('');
-        setEditor(note ? { ...EMPTY_EDITOR, ...note } : { ...EMPTY_EDITOR });
-        setEditorMode('edit');
+        const nextEditor = note ? { ...EMPTY_EDITOR, ...note } : { ...EMPTY_EDITOR };
+        initialEditorRef.current = JSON.stringify({
+            title: nextEditor.title,
+            content: nextEditor.content,
+            category: nextEditor.category,
+            isPrivate: nextEditor.isPrivate,
+            visitMeta: nextEditor.visitMeta || null,
+        });
+        setEditorKey((key) => key + 1);
+        setEditor(nextEditor);
+    }
+
+    function requestCloseEditor() {
+        if (editorDirty) {
+            setConfirmClose(true);
+            return;
+        }
+        setEditor(null);
+    }
+
+    function updateEditor(patch) {
+        setEditor((current) => ({ ...current, ...patch }));
+    }
+
+    function formatEditor(command, value = null) {
+        editorRef.current?.focus();
+        document.execCommand(command, false, value);
+        if (editorRef.current) updateEditor({ content: htmlToMarkdown(editorRef.current.innerHTML) });
+    }
+
+    function insertHeading(level) {
+        formatEditor('formatBlock', `h${level}`);
+    }
+
+    function insertTaskList() {
+        const selection = window.getSelection();
+        const selected = selection?.toString() || 'Nouvelle tâche';
+        const safeText = escapeHtml(selected);
+        formatEditor('insertHTML', `<ul><li class="task-list-item"><input type="checkbox" contenteditable="false"> ${safeText}</li></ul>`);
+    }
+
+    function insertLink() {
+        const url = window.prompt('URL du lien');
+        if (!url) return;
+        const safe = safeUrl(url);
+        if (!safe) {
+            setError('Seuls les liens HTTP et HTTPS sont acceptés.');
+            return;
+        }
+        formatEditor('createLink', safe);
+    }
+
+    function insertImage() {
+        const url = window.prompt('URL de l’image (HTTP ou HTTPS)');
+        if (!url) return;
+        const safe = safeUrl(url);
+        if (!safe) {
+            setError('Seules les images HTTP et HTTPS sont acceptées.');
+            return;
+        }
+        const alt = window.prompt('Texte alternatif (facultatif)') || '';
+        const imageHtml = `<img src="${escapeHtml(safe)}" alt="${escapeHtml(alt)}">`;
+        formatEditor('insertHTML', imageHtml);
     }
 
     async function saveNote(event) {
         event.preventDefault();
+        if (!editor) return;
+        const content = editorRef.current ? htmlToMarkdown(editorRef.current.innerHTML) : editor.content;
+        const savedEditor = { ...editor, content };
         setBusy(true);
         setError('');
         setMessage('');
-        const isEditing = Boolean(editor.id);
         try {
             await requestJson('/api/wiki', {
-                method: isEditing ? 'PUT' : 'POST',
-                body: JSON.stringify(editor),
+                method: savedEditor.id ? 'PUT' : 'POST',
+                body: JSON.stringify(savedEditor),
             });
             setEditor(null);
+            setConfirmClose(false);
             await loadNotes(true);
-            setMessage(isEditing ? 'Note modifiée.' : 'Note créée.');
+            setMessage(savedEditor.id ? 'Note modifiée.' : 'Note créée.');
         } catch (requestError) {
             setError(requestError.message);
         } finally {
@@ -141,10 +426,10 @@ export default function WikiClient() {
         }
     }
 
-    async function togglePin(note) {
+    async function togglePin(event, note) {
+        event.stopPropagation();
         setBusy(true);
         setError('');
-        setMessage('');
         try {
             await requestJson('/api/wiki', {
                 method: 'PATCH',
@@ -158,16 +443,14 @@ export default function WikiClient() {
         }
     }
 
-    async function deleteNote(note) {
-        if (!window.confirm(`Supprimer « ${note.title} » ?`)) return;
-        setBusy(true);
+    async function deleteNote(event, note) {
+        event.stopPropagation();
         setError('');
-        setMessage('');
+        const confirmed = window.confirm(`Supprimer « ${note.title} » ?`);
+        if (!confirmed) return;
+        setBusy(true);
         try {
-            await requestJson('/api/wiki', {
-                method: 'DELETE',
-                body: JSON.stringify({ id: note.id }),
-            });
+            await requestJson('/api/wiki', { method: 'DELETE', body: JSON.stringify({ id: note.id }) });
             await loadNotes();
             setMessage('Note supprimée.');
         } catch (requestError) {
@@ -177,34 +460,59 @@ export default function WikiClient() {
         }
     }
 
-    function insertMarkdown(prefix, suffix = '') {
-        const textarea = contentRef.current;
-        const start = textarea?.selectionStart ?? editor.content.length;
-        const end = textarea?.selectionEnd ?? start;
-        const selected = editor.content.slice(start, end);
-        const insertion = `${prefix}${selected || 'texte'}${suffix}`;
-        const content = `${editor.content.slice(0, start)}${insertion}${editor.content.slice(end)}`;
-        setEditor({ ...editor, content });
-        requestAnimationFrame(() => {
-            textarea?.focus();
-            textarea?.setSelectionRange(start + prefix.length, start + prefix.length + (selected || 'texte').length);
+    async function updateTask(note, taskIndex, checked) {
+        let currentTaskIndex = 0;
+        let found = false;
+        const content = note.content.replace(/^(\s*[-*+]\s+\[)( |x|X)(\])/gm, (match, before, state, after) => {
+            if (currentTaskIndex++ !== taskIndex) return match;
+            found = true;
+            return `${before}${checked ? 'x' : ' '}${after}`;
         });
+        if (!found) return;
+        setBusy(true);
+        try {
+            await requestJson('/api/wiki', {
+                method: 'PUT',
+                body: JSON.stringify({ ...note, content }),
+            });
+            await loadNotes();
+        } catch (requestError) {
+            setError(requestError.message);
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    function onEditorInput() {
+        if (editorRef.current) updateEditor({ content: htmlToMarkdown(editorRef.current.innerHTML) });
+    }
+
+    function preventToolbarBlur(event) {
+        event.preventDefault();
+    }
+
+    function noteKeyDown(event, note) {
+        if (event.target !== event.currentTarget) return;
+        if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            openNote(note);
+        }
     }
 
     return (
         <main className="wiki-page">
             <section className="wiki-intro">
                 <p className="wiki-eyebrow">ESPACE PERSONNEL</p>
-                <h1>Wiki<span>.</span></h1>
+                <h1>Wiki</h1>
                 <p className="wiki-subtitle">Notes, idées et choses à garder en tête.</p>
                 <div className="wiki-access">
                     {authenticated ? (
                         <button className="wiki-access-button" onClick={logout} disabled={busy}>
-                            <i className="fas fa-lock-open" aria-hidden="true" /> Déconnexion
+                            <i className="fas fa-lock-open" aria-hidden="true" /><span>Déconnexion</span>
                         </button>
                     ) : (
                         <button className="wiki-access-button" type="button" onClick={() => setLoginOpen(true)}>
-                            <i className="fas fa-lock" aria-hidden="true" /> Accès privé
+                            <i className="fas fa-lock" aria-hidden="true" /><span>Accès privé</span>
                         </button>
                     )}
                 </div>
@@ -215,14 +523,9 @@ export default function WikiClient() {
                     <label className="wiki-search">
                         <span className="visually-hidden">Rechercher dans les notes</span>
                         <i className="fas fa-search" aria-hidden="true" />
-                        <input
-                            type="search"
-                            placeholder="Rechercher une note…"
-                            value={search}
-                            onChange={(event) => setSearch(event.target.value)}
-                        />
+                        <input type="search" placeholder="Rechercher une note…" value={search} onChange={(event) => setSearch(event.target.value)} />
                     </label>
-                    <label>
+                    <label className="wiki-filter">
                         <span className="visually-hidden">Filtrer par catégorie</span>
                         <select value={category} onChange={(event) => setCategory(event.target.value)}>
                             <option>Toutes les catégories</option>
@@ -230,7 +533,7 @@ export default function WikiClient() {
                         </select>
                     </label>
                     {authenticated && (
-                        <label>
+                        <label className="wiki-filter">
                             <span className="visually-hidden">Filtrer par visibilité</span>
                             <select value={visibility} onChange={(event) => setVisibility(event.target.value)}>
                                 <option value="all">Toutes</option>
@@ -240,164 +543,46 @@ export default function WikiClient() {
                         </label>
                     )}
                     {authenticated && (
-                        <button className="wiki-button wiki-button-dark" onClick={() => startEditor()} disabled={busy}>
-                            <i className="fas fa-plus" aria-hidden="true" /> Nouvelle note
+                        <button className="wiki-button wiki-button-primary" onClick={() => openNote()} disabled={busy}>
+                            <i className="fas fa-plus" aria-hidden="true" /><span>Nouvelle note</span>
                         </button>
                     )}
                 </div>
 
-                {error && <p className="wiki-feedback wiki-feedback-error" role="alert">{error}</p>}
+                {error && !loginOpen && <p className="wiki-feedback wiki-feedback-error" role="alert">{error}</p>}
                 {message && <p className="wiki-feedback" role="status">{message}</p>}
-                {editor && (
-                    <form className="wiki-editor" onSubmit={saveNote}>
-                        <div className="wiki-editor-heading">
-                            <h2>{editor.id ? 'Modifier la note' : 'Nouvelle note'}</h2>
-                            <button type="button" className="wiki-icon-button" aria-label="Fermer l’éditeur" onClick={() => setEditor(null)}>
-                                <i className="fas fa-times" aria-hidden="true" />
-                            </button>
-                        </div>
-                        <div className="wiki-editor-fields">
-                            <label>
-                                Titre
-                                <input
-                                    value={editor.title}
-                                    onChange={(event) => setEditor({ ...editor, title: event.target.value })}
-                                    maxLength={160}
-                                    required
-                                />
-                            </label>
-                            <label>
-                                Catégorie
-                                <select
-                                    value={editor.category}
-                                    onChange={(event) => setEditor({ ...editor, category: event.target.value })}
-                                >
-                                    {WIKI_CATEGORIES.map((item) => <option key={item}>{item}</option>)}
-                                </select>
-                            </label>
-                            <label className="wiki-visibility-toggle">
-                                <input
-                                    type="checkbox"
-                                    checked={editor.isPrivate}
-                                    onChange={(event) => setEditor({ ...editor, isPrivate: event.target.checked })}
-                                />
-                                Privée
-                            </label>
-                        </div>
-                        {editor.category === 'Culture' && (
-                            <div className="wiki-visit-fields">
-                                <label>
-                                    Lieu
-                                    <input
-                                        value={editor.visitMeta?.location || ''}
-                                        onChange={(event) => setEditor({
-                                            ...editor,
-                                            visitMeta: {
-                                                location: event.target.value,
-                                                externalUrl: editor.visitMeta?.externalUrl || '',
-                                                status: editor.visitMeta?.status || 'to_visit',
-                                            },
-                                        })}
-                                        maxLength={200}
-                                    />
-                                </label>
-                                <label>
-                                    Lien externe
-                                    <input
-                                        type="url"
-                                        value={editor.visitMeta?.externalUrl || ''}
-                                        onChange={(event) => setEditor({
-                                            ...editor,
-                                            visitMeta: {
-                                                location: editor.visitMeta?.location || '',
-                                                externalUrl: event.target.value,
-                                                status: editor.visitMeta?.status || 'to_visit',
-                                            },
-                                        })}
-                                        maxLength={2048}
-                                    />
-                                </label>
-                                <label>
-                                    Statut
-                                    <select
-                                        value={editor.visitMeta?.status || 'to_visit'}
-                                        onChange={(event) => setEditor({
-                                            ...editor,
-                                            visitMeta: {
-                                                location: editor.visitMeta?.location || '',
-                                                externalUrl: editor.visitMeta?.externalUrl || '',
-                                                status: event.target.value,
-                                            },
-                                        })}
-                                    >
-                                        <option value="to_visit">À visiter</option>
-                                        <option value="visited">Visité</option>
-                                    </select>
-                                </label>
-                            </div>
-                        )}
-                        <div className="wiki-markdown-tools" aria-label="Mise en forme Markdown">
-                            <button type="button" onClick={() => insertMarkdown('# ')} aria-label="Titre">H</button>
-                            <button type="button" onClick={() => insertMarkdown('**', '**')} aria-label="Gras"><strong>B</strong></button>
-                            <button type="button" onClick={() => insertMarkdown('*', '*')} aria-label="Italique"><em>I</em></button>
-                            <button type="button" onClick={() => insertMarkdown('- ')} aria-label="Liste">☷</button>
-                            <button type="button" onClick={() => insertMarkdown('- [ ] ')} aria-label="Liste de tâches">☑</button>
-                            <button type="button" onClick={() => insertMarkdown('[', '](https://)')} aria-label="Lien">↗</button>
-                            <button type="button" onClick={() => insertMarkdown('> ')} aria-label="Citation">❞</button>
-                            <button type="button" onClick={() => insertMarkdown('```\n', '\n```')} aria-label="Bloc de code">{`</>`}</button>
-                        </div>
-                        <div className="wiki-editor-tabs" role="tablist" aria-label="Mode d’édition">
-                            <button type="button" role="tab" aria-selected={editorMode === 'edit'} onClick={() => setEditorMode('edit')}>Édition</button>
-                            <button type="button" role="tab" aria-selected={editorMode === 'preview'} onClick={() => setEditorMode('preview')}>Aperçu</button>
-                            <button type="button" className="wiki-split-tab" role="tab" aria-selected={editorMode === 'split'} onClick={() => setEditorMode('split')}>Côte à côte</button>
-                        </div>
-                        <div className={`wiki-editor-workspace wiki-mode-${editorMode}`}>
-                            {editorMode !== 'preview' && (
-                                <textarea
-                                    ref={contentRef}
-                                    aria-label="Contenu Markdown"
-                                    value={editor.content}
-                                    onChange={(event) => setEditor({ ...editor, content: event.target.value })}
-                                    maxLength={50000}
-                                    placeholder="Écrivez votre note en Markdown…"
-                                />
-                            )}
-                            {editorMode !== 'edit' && (
-                                <div className="wiki-markdown wiki-preview" aria-label="Aperçu Markdown">
-                                    <ReactMarkdown remarkPlugins={[remarkGfm]}>{editor.content || '*Aucun contenu à afficher.*'}</ReactMarkdown>
-                                </div>
-                            )}
-                        </div>
-                        <div className="wiki-editor-actions">
-                            <button className="wiki-button wiki-button-quiet" type="button" onClick={() => setEditor(null)}>Annuler</button>
-                            <button className="wiki-button wiki-button-dark" type="submit" disabled={busy || !editor.title.trim()}>
-                                {busy ? 'Enregistrement…' : 'Enregistrer'}
-                            </button>
-                        </div>
-                    </form>
-                )}
 
                 {loading ? (
                     <p className="wiki-empty">Chargement des notes…</p>
                 ) : visibleNotes.length ? (
                     <div className="wiki-notes">
                         {visibleNotes.map((note) => (
-                            <article className={`wiki-note${note.isPinned ? ' is-pinned' : ''}`} key={note.id}>
+                            <article
+                                className={`wiki-note${note.isPinned ? ' is-pinned' : ''}`}
+                                key={note.id}
+                                onClick={(event) => {
+                                    if (event.target.closest('input, a, button')) return;
+                                    openNote(note);
+                                }}
+                                onKeyDown={(event) => noteKeyDown(event, note)}
+                                tabIndex={0}
+                                aria-label={`Ouvrir la note ${note.title}`}
+                            >
                                 <div className="wiki-note-meta">
                                     <span className="wiki-category">{note.category}</span>
-                                    {note.isPrivate && <span className="wiki-private-label"><i className="fas fa-lock" aria-hidden="true" /> Privée</span>}
-                                    {note.isPinned && <span className="wiki-pinned-label"><i className="fas fa-thumbtack" aria-hidden="true" /> Épinglée</span>}
+                                    {note.isPrivate && <span className="wiki-private-label"><i className="fas fa-lock" aria-hidden="true" /><span>Privée</span></span>}
+                                    {note.isPinned && <span className="wiki-pinned-label"><i className="fas fa-thumbtack" aria-hidden="true" /><span>Épinglée</span></span>}
                                 </div>
                                 <h2>{note.title}</h2>
-                                <div className="wiki-markdown">
-                                    <ReactMarkdown remarkPlugins={[remarkGfm]}>{note.content || '*Cette note est vide.*'}</ReactMarkdown>
-                                </div>
+                                <NoteContent note={note} authenticated={authenticated} onTaskChange={updateTask} />
                                 {note.visitMeta && (
                                     <div className="wiki-visit-meta">
                                         <span>{note.visitMeta.status === 'visited' ? 'Visité' : 'À visiter'}</span>
                                         {note.visitMeta.location && <span>{note.visitMeta.location}</span>}
-                                        {note.visitMeta.externalUrl && (
-                                            <a href={note.visitMeta.externalUrl} target="_blank" rel="noreferrer">Lien externe ↗</a>
+                                        {safeUrl(note.visitMeta.externalUrl) && (
+                                            <a href={safeUrl(note.visitMeta.externalUrl)} target="_blank" rel="noreferrer" onClick={(event) => event.stopPropagation()}>
+                                                <span>Lien externe</span><i className="fas fa-arrow-up-right-from-square" aria-hidden="true" />
+                                            </a>
                                         )}
                                     </div>
                                 )}
@@ -407,11 +592,16 @@ export default function WikiClient() {
                                     </time>
                                     {authenticated && (
                                         <div className="wiki-note-actions">
-                                            <button type="button" onClick={() => togglePin(note)} disabled={busy}>
-                                                {note.isPinned ? 'Désépingler' : 'Épingler'}
+                                            <button type="button" onClick={(event) => togglePin(event, note)} disabled={busy}>
+                                                <i className={`fas ${note.isPinned ? 'fa-thumbtack-slash' : 'fa-thumbtack'}`} aria-hidden="true" />
+                                                <span>{note.isPinned ? 'Désépingler' : 'Épingler'}</span>
                                             </button>
-                                            <button type="button" onClick={() => startEditor(note)} disabled={busy}>Modifier</button>
-                                            <button type="button" onClick={() => deleteNote(note)} disabled={busy}>Supprimer</button>
+                                            <button type="button" onClick={(event) => { event.stopPropagation(); openNote(note); }} disabled={busy}>
+                                                <i className="fas fa-pen" aria-hidden="true" /><span>Modifier</span>
+                                            </button>
+                                            <button type="button" onClick={(event) => deleteNote(event, note)} disabled={busy}>
+                                                <i className="fas fa-trash" aria-hidden="true" /><span>Supprimer</span>
+                                            </button>
                                         </div>
                                     )}
                                 </footer>
@@ -419,51 +609,164 @@ export default function WikiClient() {
                         ))}
                     </div>
                 ) : (
-                    <p className="wiki-empty">
-                        {notes.length ? 'Aucune note ne correspond à ces filtres.' : 'Aucune note pour le moment.'}
-                    </p>
+                    <p className="wiki-empty">{notes.length ? 'Aucune note ne correspond à ces filtres.' : 'Aucune note pour le moment.'}</p>
                 )}
             </section>
+
+            {editor && (
+                <div className="wiki-editor-backdrop" role="presentation" onMouseDown={(event) => {
+                    if (event.target === event.currentTarget) requestCloseEditor();
+                }}>
+                    <form className="wiki-editor-modal" onSubmit={saveNote} role="dialog" aria-modal="true" aria-labelledby="wiki-editor-title">
+                        <header className="wiki-editor-header">
+                            <div>
+                                <span className="wiki-editor-eyebrow">{authenticated ? 'Édition de note' : 'Lecture'}</span>
+                                {authenticated ? (
+                                    <input
+                                        className="wiki-title-input"
+                                        id="wiki-editor-title"
+                                        value={editor.title}
+                                        onChange={(event) => updateEditor({ title: event.target.value })}
+                                        placeholder="Titre de la note"
+                                        maxLength={160}
+                                        required
+                                    />
+                                ) : <h2 id="wiki-editor-title">{editor.title}</h2>}
+                            </div>
+                            <button type="button" className="wiki-modal-close" onClick={requestCloseEditor} aria-label="Fermer">
+                                <i className="fas fa-times" aria-hidden="true" />
+                            </button>
+                        </header>
+
+                        {authenticated && (
+                            <>
+                                <div className="wiki-editor-meta">
+                                    <label>
+                                        <span>Catégorie</span>
+                                        <select value={editor.category} onChange={(event) => updateEditor({ category: event.target.value })}>
+                                            {WIKI_CATEGORIES.map((item) => <option key={item}>{item}</option>)}
+                                        </select>
+                                    </label>
+                                    <label className="wiki-visibility-toggle">
+                                        <input type="checkbox" checked={editor.isPrivate} onChange={(event) => updateEditor({ isPrivate: event.target.checked })} />
+                                        <span>Privée</span>
+                                    </label>
+                                </div>
+                                {editor.category === 'Culture' && (
+                                    <div className="wiki-visit-fields">
+                                        <input
+                                            aria-label="Lieu"
+                                            placeholder="Lieu"
+                                            value={editor.visitMeta?.location || ''}
+                                            onChange={(event) => updateEditor({
+                                                visitMeta: { ...editor.visitMeta, location: event.target.value, status: editor.visitMeta?.status || 'to_visit' },
+                                            })}
+                                            maxLength={200}
+                                        />
+                                        <input
+                                            aria-label="URL externe"
+                                            type="url"
+                                            placeholder="Lien externe"
+                                            value={editor.visitMeta?.externalUrl || ''}
+                                            onChange={(event) => updateEditor({
+                                                visitMeta: { ...editor.visitMeta, externalUrl: event.target.value, status: editor.visitMeta?.status || 'to_visit' },
+                                            })}
+                                            maxLength={2048}
+                                        />
+                                        <select
+                                            aria-label="Statut de visite"
+                                            value={editor.visitMeta?.status || 'to_visit'}
+                                            onChange={(event) => updateEditor({
+                                                visitMeta: { ...editor.visitMeta, status: event.target.value },
+                                            })}
+                                        >
+                                            <option value="to_visit">À visiter</option>
+                                            <option value="visited">Visité</option>
+                                        </select>
+                                    </div>
+                                )}
+                                <div className="wiki-rich-toolbar" aria-label="Mise en forme">
+                                    {[1, 2, 3].map((level) => (
+                                        <button key={level} type="button" onMouseDown={preventToolbarBlur} onClick={() => insertHeading(level)} aria-label={`Titre ${level}`} title={`Titre ${level}`}>
+                                            <i className="fas fa-heading" aria-hidden="true" /><span>H{level}</span>
+                                        </button>
+                                    ))}
+                                    <button type="button" onMouseDown={preventToolbarBlur} onClick={() => formatEditor('bold')} aria-label="Gras" title="Gras"><i className="fas fa-bold" aria-hidden="true" /></button>
+                                    <button type="button" onMouseDown={preventToolbarBlur} onClick={() => formatEditor('italic')} aria-label="Italique" title="Italique"><i className="fas fa-italic" aria-hidden="true" /></button>
+                                    <button type="button" onMouseDown={preventToolbarBlur} onClick={() => formatEditor('insertUnorderedList')} aria-label="Liste à puces" title="Liste à puces"><i className="fas fa-list-ul" aria-hidden="true" /></button>
+                                    <button type="button" onMouseDown={preventToolbarBlur} onClick={insertTaskList} aria-label="Liste de tâches" title="Liste de tâches"><i className="fas fa-list-check" aria-hidden="true" /></button>
+                                    <button type="button" onMouseDown={preventToolbarBlur} onClick={() => formatEditor('insertOrderedList')} aria-label="Liste numérotée" title="Liste numérotée"><i className="fas fa-list-ol" aria-hidden="true" /></button>
+                                    <button type="button" onMouseDown={preventToolbarBlur} onClick={insertLink} aria-label="Lien" title="Lien"><i className="fas fa-link" aria-hidden="true" /></button>
+                                    <button type="button" onMouseDown={preventToolbarBlur} onClick={() => formatEditor('formatBlock', 'blockquote')} aria-label="Citation" title="Citation"><i className="fas fa-quote-left" aria-hidden="true" /></button>
+                                    <button type="button" onMouseDown={preventToolbarBlur} onClick={insertImage} aria-label="Insérer une image par URL" title="Insérer une image par URL"><i className="fas fa-image" aria-hidden="true" /></button>
+                                </div>
+                            </>
+                        )}
+
+                        <div
+                            ref={editorRef}
+                            className={`wiki-rich-content${authenticated ? ' is-editable' : ''}`}
+                            contentEditable={authenticated}
+                            suppressContentEditableWarning
+                            onInput={onEditorInput}
+                            onClick={(event) => {
+                                if (event.target.matches('input[type="checkbox"]')) {
+                                    window.setTimeout(onEditorInput, 0);
+                                }
+                            }}
+                            role="textbox"
+                            aria-label="Contenu de la note"
+                            aria-multiline="true"
+                            tabIndex={authenticated ? 0 : -1}
+                        />
+                        {authenticated && (
+                            <footer className="wiki-editor-footer">
+                                <span role={error ? 'alert' : 'status'}>{error || (editorDirty ? 'Modifications non enregistrées' : '')}</span>
+                                <button className="wiki-save-button" type="submit" disabled={busy || !editor.title.trim()}>
+                                    <i className="fas fa-floppy-disk" aria-hidden="true" /><span>{busy ? 'Enregistrement…' : 'Enregistrer'}</span>
+                                </button>
+                            </footer>
+                        )}
+                    </form>
+                </div>
+            )}
+
+            {confirmClose && (
+                <div className="wiki-confirm-backdrop" role="presentation">
+                    <section className="wiki-confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="wiki-confirm-title">
+                        <i className="fas fa-triangle-exclamation" aria-hidden="true" />
+                        <h2 id="wiki-confirm-title">Modifications non enregistrées</h2>
+                        <p>Voulez-vous enregistrer cette note avant de fermer&nbsp;?</p>
+                        <div>
+                            <button type="button" className="wiki-secondary-button" onClick={() => setConfirmClose(false)}>Continuer l’édition</button>
+                            <button type="button" className="wiki-discard-button" onClick={() => { setConfirmClose(false); setEditor(null); }}>Fermer sans enregistrer</button>
+                            <button type="button" className="wiki-save-button" onClick={saveNote} disabled={busy || !editor?.title.trim()}>
+                                <i className="fas fa-floppy-disk" aria-hidden="true" /><span>Enregistrer</span>
+                            </button>
+                        </div>
+                    </section>
+                </div>
+            )}
+
             {loginOpen && (
-                <div
-                    className="timetable-modal-backdrop wiki-login-backdrop"
-                    role="presentation"
-                    onMouseDown={(event) => {
-                        if (event.target === event.currentTarget) setLoginOpen(false);
-                    }}
-                >
+                <div className="timetable-modal-backdrop wiki-login-backdrop" role="presentation" onMouseDown={(event) => {
+                    if (event.target === event.currentTarget) setLoginOpen(false);
+                }}>
                     <section className="timetable-modal wiki-login-modal" role="dialog" aria-modal="true" aria-labelledby="wiki-login-title">
-                        <button
-                            type="button"
-                            className="timetable-icon-button timetable-modal-close"
-                            aria-label="Fermer la connexion"
-                            onClick={() => setLoginOpen(false)}
-                        >
-                            ×
+                        <button type="button" className="timetable-icon-button timetable-modal-close" aria-label="Fermer la connexion" onClick={() => setLoginOpen(false)}>
+                            <i className="fas fa-times" aria-hidden="true" />
                         </button>
                         <span className="timetable-eyebrow">Accès réservé</span>
                         <h2 id="wiki-login-title">Connexion au wiki</h2>
                         <form onSubmit={login}>
                             <label className="timetable-search" htmlFor="wiki-password">
                                 <span>Mot de passe administrateur</span>
-                                <input
-                                    id="wiki-password"
-                                    autoFocus
-                                    type="password"
-                                    autoComplete="current-password"
-                                    value={password}
-                                    onChange={(event) => setPassword(event.target.value)}
-                                    required
-                                />
+                                <input id="wiki-password" autoFocus type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required />
                             </label>
                             {error && <p className="timetable-form-error" role="alert">{error}</p>}
                             <div className="timetable-modal-footer">
-                                <button type="button" className="timetable-button is-secondary" onClick={() => setLoginOpen(false)}>
-                                    Annuler
-                                </button>
-                                <button type="submit" className="timetable-button" disabled={busy}>
-                                    {busy ? 'Connexion…' : 'Se connecter'}
-                                </button>
+                                <button type="button" className="timetable-button is-secondary" onClick={() => setLoginOpen(false)}>Annuler</button>
+                                <button type="submit" className="timetable-button" disabled={busy}>{busy ? 'Connexion…' : 'Se connecter'}</button>
                             </div>
                         </form>
                     </section>
