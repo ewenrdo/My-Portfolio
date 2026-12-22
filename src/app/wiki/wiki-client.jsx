@@ -1,16 +1,17 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { WIKI_CATEGORIES } from '../../lib/wiki-data';
+import DockNav from '../../assets/components/DockNav';
 
 const EMPTY_EDITOR = {
     title: '',
     content: '',
     category: WIKI_CATEGORIES[0],
     isPrivate: false,
+    visitMeta: null,
 };
 
 async function requestJson(url, options = {}) {
@@ -32,6 +33,7 @@ export default function WikiClient() {
     const [category, setCategory] = useState('Toutes les catégories');
     const [visibility, setVisibility] = useState('all');
     const [password, setPassword] = useState('');
+    const [loginOpen, setLoginOpen] = useState(false);
     const [editor, setEditor] = useState(null);
     const [editorMode, setEditorMode] = useState('edit');
     const [busy, setBusy] = useState(false);
@@ -82,6 +84,7 @@ export default function WikiClient() {
                 body: JSON.stringify({ password }),
             });
             setPassword('');
+            setLoginOpen(false);
             setAuthenticated(true);
             await loadNotes(true);
             setMessage('Connexion réussie.');
@@ -113,7 +116,7 @@ export default function WikiClient() {
     function startEditor(note = null) {
         setError('');
         setMessage('');
-        setEditor(note ? { ...note } : { ...EMPTY_EDITOR });
+        setEditor(note ? { ...EMPTY_EDITOR, ...note } : { ...EMPTY_EDITOR });
         setEditorMode('edit');
     }
 
@@ -190,40 +193,21 @@ export default function WikiClient() {
 
     return (
         <main className="wiki-page">
-            <header className="wiki-header">
-                <Link className="wiki-brand" href="/">Ewen<span>.</span></Link>
-                <nav aria-label="Navigation principale">
-                    <Link href="/">Accueil</Link>
-                    <Link href="/ressources">Ressources</Link>
-                </nav>
-                {authenticated && (
-                    <button className="wiki-button wiki-button-quiet" onClick={logout} disabled={busy}>
-                        Déconnexion
-                    </button>
-                )}
-            </header>
-
             <section className="wiki-intro">
                 <p className="wiki-eyebrow">ESPACE PERSONNEL</p>
                 <h1>Wiki<span>.</span></h1>
                 <p className="wiki-subtitle">Notes, idées et choses à garder en tête.</p>
-                {!authenticated && (
-                    <form className="wiki-login" onSubmit={login}>
-                        <label htmlFor="wiki-password">Accès privé</label>
-                        <input
-                            id="wiki-password"
-                            type="password"
-                            autoComplete="current-password"
-                            value={password}
-                            onChange={(event) => setPassword(event.target.value)}
-                            placeholder="Mot de passe"
-                            required
-                        />
-                        <button className="wiki-button wiki-button-dark" type="submit" disabled={busy}>
-                            {busy ? 'Connexion…' : 'Se connecter'}
+                <div className="wiki-access">
+                    {authenticated ? (
+                        <button className="wiki-access-button" onClick={logout} disabled={busy}>
+                            <i className="fas fa-lock-open" aria-hidden="true" /> Déconnexion
                         </button>
-                    </form>
-                )}
+                    ) : (
+                        <button className="wiki-access-button" type="button" onClick={() => setLoginOpen(true)}>
+                            <i className="fas fa-lock" aria-hidden="true" /> Accès privé
+                        </button>
+                    )}
+                </div>
             </section>
 
             <section className="wiki-content" aria-label="Notes">
@@ -300,6 +284,58 @@ export default function WikiClient() {
                                 Privée
                             </label>
                         </div>
+                        {editor.category === 'Culture' && (
+                            <div className="wiki-visit-fields">
+                                <label>
+                                    Lieu
+                                    <input
+                                        value={editor.visitMeta?.location || ''}
+                                        onChange={(event) => setEditor({
+                                            ...editor,
+                                            visitMeta: {
+                                                location: event.target.value,
+                                                externalUrl: editor.visitMeta?.externalUrl || '',
+                                                status: editor.visitMeta?.status || 'to_visit',
+                                            },
+                                        })}
+                                        maxLength={200}
+                                    />
+                                </label>
+                                <label>
+                                    Lien externe
+                                    <input
+                                        type="url"
+                                        value={editor.visitMeta?.externalUrl || ''}
+                                        onChange={(event) => setEditor({
+                                            ...editor,
+                                            visitMeta: {
+                                                location: editor.visitMeta?.location || '',
+                                                externalUrl: event.target.value,
+                                                status: editor.visitMeta?.status || 'to_visit',
+                                            },
+                                        })}
+                                        maxLength={2048}
+                                    />
+                                </label>
+                                <label>
+                                    Statut
+                                    <select
+                                        value={editor.visitMeta?.status || 'to_visit'}
+                                        onChange={(event) => setEditor({
+                                            ...editor,
+                                            visitMeta: {
+                                                location: editor.visitMeta?.location || '',
+                                                externalUrl: editor.visitMeta?.externalUrl || '',
+                                                status: event.target.value,
+                                            },
+                                        })}
+                                    >
+                                        <option value="to_visit">À visiter</option>
+                                        <option value="visited">Visité</option>
+                                    </select>
+                                </label>
+                            </div>
+                        )}
                         <div className="wiki-markdown-tools" aria-label="Mise en forme Markdown">
                             <button type="button" onClick={() => insertMarkdown('# ')} aria-label="Titre">H</button>
                             <button type="button" onClick={() => insertMarkdown('**', '**')} aria-label="Gras"><strong>B</strong></button>
@@ -388,7 +424,52 @@ export default function WikiClient() {
                     </p>
                 )}
             </section>
-            <footer className="wiki-site-footer">© {new Date().getFullYear()} Ewen Rodrigues de Oliveira</footer>
+            {loginOpen && (
+                <div
+                    className="timetable-modal-backdrop wiki-login-backdrop"
+                    role="presentation"
+                    onMouseDown={(event) => {
+                        if (event.target === event.currentTarget) setLoginOpen(false);
+                    }}
+                >
+                    <section className="timetable-modal wiki-login-modal" role="dialog" aria-modal="true" aria-labelledby="wiki-login-title">
+                        <button
+                            type="button"
+                            className="timetable-icon-button timetable-modal-close"
+                            aria-label="Fermer la connexion"
+                            onClick={() => setLoginOpen(false)}
+                        >
+                            ×
+                        </button>
+                        <span className="timetable-eyebrow">Accès réservé</span>
+                        <h2 id="wiki-login-title">Connexion au wiki</h2>
+                        <form onSubmit={login}>
+                            <label className="timetable-search" htmlFor="wiki-password">
+                                <span>Mot de passe administrateur</span>
+                                <input
+                                    id="wiki-password"
+                                    autoFocus
+                                    type="password"
+                                    autoComplete="current-password"
+                                    value={password}
+                                    onChange={(event) => setPassword(event.target.value)}
+                                    required
+                                />
+                            </label>
+                            {error && <p className="timetable-form-error" role="alert">{error}</p>}
+                            <div className="timetable-modal-footer">
+                                <button type="button" className="timetable-button is-secondary" onClick={() => setLoginOpen(false)}>
+                                    Annuler
+                                </button>
+                                <button type="submit" className="timetable-button" disabled={busy}>
+                                    {busy ? 'Connexion…' : 'Se connecter'}
+                                </button>
+                            </div>
+                        </form>
+                    </section>
+                </div>
+            )}
+            <DockNav />
         </main>
     );
 }
