@@ -216,6 +216,48 @@
         color: #555;
     }
 
+    .wiki-import-input {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .wiki-import-button {
+        display: inline-flex;
+        flex: 0 0 2.85rem;
+        align-items: center;
+        justify-content: center;
+        width: 2.85rem;
+        height: 2.85rem;
+        border: 1px solid rgba(52, 70, 179, 0.08);
+        border-radius: 1rem;
+        background: rgba(52, 70, 179, 0.06);
+        color: #3446b3;
+        cursor: pointer;
+        transition: all 180ms ease;
+
+        &:hover:not(:disabled) {
+            transform: translateY(-1px);
+            border-color: #26369a;
+            background: #26369a;
+            color: #fff;
+        }
+
+        &:focus-visible {
+            outline: 3px solid rgba(52, 70, 179, 0.18);
+            outline-offset: 2px;
+        }
+
+        &:disabled {
+            cursor: wait;
+            opacity: 0.55;
+        }
+    }
+
     .wiki-notes {
         display: grid;
         grid-template-columns: repeat(12, minmax(0, 1fr));
