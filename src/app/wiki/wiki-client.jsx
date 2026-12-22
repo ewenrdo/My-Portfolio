@@ -219,7 +219,6 @@ export default function WikiClient() {
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState('');
     const [category, setCategory] = useState('Toutes les catégories');
-    const [visibility, setVisibility] = useState('all');
     const [password, setPassword] = useState('');
     const [loginOpen, setLoginOpen] = useState(false);
     const [editor, setEditor] = useState(null);
@@ -228,14 +227,14 @@ export default function WikiClient() {
     const [error, setError] = useState('');
     const [confirmClose, setConfirmClose] = useState(false);
     const [editorKey, setEditorKey] = useState(0);
+    const importInputRef = useRef(null);
     const editorRef = useRef(null);
     const editorContentRef = useRef('');
     const initialEditorRef = useRef('');
     const selectionRef = useRef(null);
 
-    async function loadNotes(isAuthenticated = authenticated) {
-        const query = isAuthenticated ? `?visibility=${visibility}` : '';
-        setNotes(await requestJson(`/api/wiki${query}`));
+    async function loadNotes() {
+        setNotes(await requestJson('/api/wiki'));
         setError('');
     }
 
@@ -254,9 +253,7 @@ export default function WikiClient() {
                 const session = await requestJson('/api/wiki/auth');
                 if (!mounted) return;
                 setAuthenticated(session.authenticated);
-                const initialNotes = await requestJson(session.authenticated
-                    ? `/api/wiki?visibility=${visibility}`
-                    : '/api/wiki');
+                const initialNotes = await requestJson('/api/wiki');
                 if (mounted) {
                     setNotes(initialNotes);
                     setError('');
@@ -269,7 +266,7 @@ export default function WikiClient() {
         }
         initialize();
         return () => { mounted = false; };
-    }, [visibility]);
+    }, []);
 
     useEffect(() => {
         if (!editorRef.current) return;
@@ -309,7 +306,7 @@ export default function WikiClient() {
             setPassword('');
             setLoginOpen(false);
             setAuthenticated(true);
-            await loadNotes(true);
+            await loadNotes();
             setMessage('Connexion réussie.');
         } catch (requestError) {
             setError(requestError.message);
@@ -329,9 +326,8 @@ export default function WikiClient() {
         try {
             await requestJson('/api/wiki/auth', { method: 'DELETE' });
             setAuthenticated(false);
-            setVisibility('all');
             setEditor(null);
-            await loadNotes(false);
+            await loadNotes();
             setMessage('Vous êtes déconnecté.');
         } catch (requestError) {
             setError(requestError.message);
@@ -354,6 +350,59 @@ export default function WikiClient() {
         });
         setEditorKey((key) => key + 1);
         setEditor(nextEditor);
+    }
+
+    async function importMarkdown(event) {
+        const file = event.target.files?.[0];
+        event.target.value = '';
+        if (!file) return;
+
+        if (!/\.(md|markdown)$/i.test(file.name)) {
+            setError('Choisissez un fichier .md ou .markdown.');
+            return;
+        }
+
+        try {
+            if (file.size > 200000) {
+                setError('Le fichier est trop volumineux.');
+                return;
+            }
+            const source = (await file.text()).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+            if (source.length > 50000) {
+                setError('Le fichier dépasse la limite de 50 000 caractères.');
+                return;
+            }
+
+            const lines = source.split('\n');
+            let inCodeFence = false;
+            let headingIndex = -1;
+            let headingText = '';
+            for (let index = 0; index < lines.length; index += 1) {
+                if (/^\s*(```|~~~)/.test(lines[index])) {
+                    inCodeFence = !inCodeFence;
+                    continue;
+                }
+                const heading = !inCodeFence && lines[index].match(/^#\s+(.+?)\s*#*\s*$/);
+                if (heading) {
+                    headingIndex = index;
+                    headingText = heading[1];
+                    break;
+                }
+            }
+
+            const title = headingIndex >= 0
+                ? headingText
+                    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+                    .replace(/[*_`~]/g, '')
+                    .trim()
+                : file.name.replace(/\.(md|markdown)$/i, '');
+            if (headingIndex >= 0) lines.splice(headingIndex, 1);
+            const content = lines.join('\n').replace(/^\n+/, '');
+
+            openNote({ ...EMPTY_EDITOR, title: title.slice(0, 160), content });
+        } catch {
+            setError('Impossible de lire ce fichier Markdown.');
+        }
     }
 
     function requestCloseEditor() {
@@ -430,7 +479,7 @@ export default function WikiClient() {
             });
             setEditor(null);
             setConfirmClose(false);
-            await loadNotes(true);
+            await loadNotes();
             setMessage(savedEditor.id ? 'Note modifiée.' : 'Note créée.');
         } catch (requestError) {
             setError(requestError.message);
@@ -548,14 +597,26 @@ export default function WikiClient() {
                         </select>
                     </label>
                     {authenticated && (
-                        <label className="wiki-filter">
-                            <span className="visually-hidden">Filtrer par visibilité</span>
-                            <select value={visibility} onChange={(event) => setVisibility(event.target.value)}>
-                                <option value="all">Toutes</option>
-                                <option value="public">Publiques</option>
-                                <option value="private">Privées</option>
-                            </select>
-                        </label>
+                        <>
+                            <input
+                                ref={importInputRef}
+                                className="wiki-import-input"
+                                type="file"
+                                accept=".md,.markdown,text/markdown"
+                                onChange={importMarkdown}
+                                aria-label="Importer un fichier Markdown"
+                            />
+                            <button
+                                className="wiki-import-button"
+                                type="button"
+                                onClick={() => importInputRef.current?.click()}
+                                disabled={busy}
+                                aria-label="Importer un fichier Markdown"
+                                title="Importer un fichier Markdown"
+                            >
+                                <i className="fas fa-file-import" aria-hidden="true" />
+                            </button>
+                        </>
                     )}
                     {authenticated && (
                         <button className="wiki-button wiki-button-primary" onClick={() => openNote()} disabled={busy}>
