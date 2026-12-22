@@ -27,8 +27,8 @@ const PARIS_TIMEZONE = [
 export const dynamic = 'force-dynamic';
 
 function getRedis() {
-    const url = process.env.STORAGE_KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
-    const token = process.env.STORAGE_KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+    const url = process.env.STORAGE_KV_REST_API_URL;
+    const token = process.env.STORAGE_KV_REST_API_TOKEN;
     if (!url || !token) throw new Error('Redis environment variables missing');
     return new Redis({ url, token });
 }

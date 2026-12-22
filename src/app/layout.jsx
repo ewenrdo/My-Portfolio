@@ -15,6 +15,7 @@ import '../assets/stylesheets/simulateur.scss';
 import '../assets/stylesheets/visio-calendar.scss';
 import '../assets/stylesheets/documentation.scss';
 import '../assets/stylesheets/timetable.scss';
+import '../assets/stylesheets/wiki.scss';
 
 export const metadata = {
     title: 'Ewen Rodrigues de Oliveira - Étudiant en DLMI',
