@@ -27,14 +27,14 @@
     "name": "Statistiques",
     "color": "#0891b2",
     "resourceUrl": null,
-    "category": "tronc_commun"
+    "category": "specifique_math"
   },
   {
     "code": "OP6",
     "name": "Optimisation",
     "color": "#059669",
     "resourceUrl": null,
-    "category": "specifique_info"
+    "category": "specifique_math"
   },
   {
     "code": "FH6",
@@ -79,7 +79,7 @@
     "name": "Logique",
     "color": "#d97706",
     "resourceUrl": "https://ewenrdo.fr/ressources?slug=lo6",
-    "category": "tronc_commun"
+    "category": "specifique_math"
   },
   {
     "code": "PR6",
@@ -93,7 +93,7 @@
     "name": "Bases de Données",
     "color": "#2563eb",
     "resourceUrl": null,
-    "category": "tronc_commun"
+    "category": "specifique_info"
   },
   {
     "code": "GAS6",
@@ -129,14 +129,14 @@
     "name": "Initiation à la Médiation Scientifique",
     "color": "#4d7c0f",
     "resourceUrl": null,
-    "category": "option_math"
+    "category": "option_info"
   },
   {
     "code": "IR6",
     "name": "Initiation à la Recherche",
     "color": "#7c3aed",
     "resourceUrl": null,
-    "category": "option_math"
+    "category": "option_info"
   },
   {
     "code": "IGL6",
