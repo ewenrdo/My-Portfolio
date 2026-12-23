@@ -14,6 +14,7 @@ export const MATH_GROUP_SOURCES = {
     },
     LO6: {
         1: `${ICS_BASE_URL}LicMFAsem56Gr1.MT16E035.ics`,
+        2: null,
     },
     AC6: {
         1: `${ICS_BASE_URL}LicMFAsem56Gr1.MT16E045.ics`,
@@ -52,7 +53,7 @@ export const DEFAULT_ACTIVE_GROUPS = {
 
 export const ICS_SOURCES = [
     FUSION_ICS_SOURCE,
-    ...Object.values(MATH_GROUP_SOURCES).flatMap((groups) => Object.values(groups)),
+    ...Object.values(MATH_GROUP_SOURCES).flatMap((groups) => Object.values(groups).filter(Boolean)),
 ];
 
 export function getDefaultActiveGroups() {

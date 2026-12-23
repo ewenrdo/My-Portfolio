@@ -1,7 +1,6 @@
 import { Redis } from '@upstash/redis';
 import courses from '../../../assets/courses.json';
 import {
-    DEFAULT_ACTIVE_GROUPS,
     FUSION_ICS_SOURCE,
     MATH_GROUP_SOURCES,
     mergeEvents,
@@ -166,16 +165,21 @@ export async function GET(request) {
             : new Set(requestedCourses.split(',').filter((code) => courses.some((course) => course.code === code)));
         const activeCodes = courseCodes ? [...courseCodes] : courses.map((course) => course.code);
         const activeGroups = parseActiveGroups(params.get('groups'));
+        const includeLo6Group2 = activeCodes.includes('LO6') && activeGroups.LO6?.includes(2);
         const sources = [
             fetch(FUSION_ICS_SOURCE, { next: { revalidate: 1800 } }).then(async (response) => {
                 if (!response.ok) throw new Error('Calendar source unavailable');
                 return parseIcs(await response.text(), courses, {
-                    excludeCourseCodes: Object.keys(MATH_GROUP_SOURCES).filter((code) => code !== 'LO6'),
-                    courseGroups: { LO6: DEFAULT_ACTIVE_GROUPS.LO6[0] },
+                    excludeCourseCodes: [
+                        ...Object.keys(MATH_GROUP_SOURCES).filter((code) => code !== 'LO6'),
+                        ...(includeLo6Group2 ? [] : ['LO6']),
+                    ],
+                    courseGroups: includeLo6Group2 ? { LO6: 2 } : {},
                 });
             }),
             ...activeCodes.flatMap((code) => Object.entries(MATH_GROUP_SOURCES[code] || {})
                 .filter(([group]) => activeGroups[code]?.includes(Number(group)))
+                .filter(([, url]) => Boolean(url))
                 .map(([group, url]) => fetch(url, { next: { revalidate: 1800 } }).then(async (response) => {
                     if (!response.ok) throw new Error('Calendar source unavailable');
                     return parseIcs(await response.text(), courses, { courseCode: code, courseGroup: Number(group) });
