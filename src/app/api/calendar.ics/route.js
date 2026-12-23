@@ -37,26 +37,6 @@ function getRedis() {
     return new Redis({ url, token });
 }
 
-async function getOverrides() {
-    const stored = await getRedis().get('timetable:overrides');
-    const data = stored && typeof stored === 'object' ? stored : {};
-    return {
-        ...EMPTY_OVERRIDES,
-        ...data,
-        customEvents: Array.isArray(data.customEvents)
-            ? data.customEvents.filter((event) => event && typeof event === 'object' && typeof event.start === 'string')
-            : [],
-        modifiedEvents: data.modifiedEvents && !Array.isArray(data.modifiedEvents) && typeof data.modifiedEvents === 'object'
-            ? Object.fromEntries(Object.entries(data.modifiedEvents).filter(([, event]) => event && typeof event === 'object'))
-            : {},
-        hiddenEventIds: Array.isArray(data.hiddenEventIds)
-            ? data.hiddenEventIds.filter((id) => typeof id === 'string' && /_\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(id))
-            : [],
-        cancelledEventIds: Array.isArray(data.cancelledEventIds)
-            ? data.cancelledEventIds.filter((id) => typeof id === 'string')
-            : [],
-    };
-}
 
 function parseIcsDate(value) {
     const match = value?.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})?Z?$/);

@@ -12,21 +12,6 @@ import {
 
 export const dynamic = 'force-dynamic';
 
-function getRedis() {
-    const url = process.env.STORAGE_KV_REST_API_URL;
-    const token = process.env.STORAGE_KV_REST_API_TOKEN;
-    if (!url || !token) throw new Error('Redis environment variables missing');
-    return new Redis({ url, token });
-}
-
-async function getOverrides(redis) {
-    const data = await redis.get(KEY) || {};
-    const modifiedEvents =
-        data.modifiedEvents && !Array.isArray(data.modifiedEvents) && typeof data.modifiedEvents === 'object'
-            ? data.modifiedEvents
-            : {};
-    return { ...EMPTY_OVERRIDES, ...data, modifiedEvents };
-}
 
 
 function isValidEvent(event) {
