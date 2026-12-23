@@ -1,29 +1,17 @@
-import { Redis } from '@upstash/redis';
 import { NextResponse } from 'next/server';
 import { randomUUID } from 'node:crypto';
 import courses from '../../../assets/courses.json';
 import { isAdminRequest } from '../../../lib/admin-auth';
-
-const KEY = 'timetable:overrides';
-const EMPTY_OVERRIDES = { customEvents: [], modifiedEvents: {}, hiddenEventIds: [], cancelledEventIds: [] };
+import {
+    getCachedOverrides,
+    getOverrides,
+    getRedis,
+    invalidateOverridesCache,
+    OVERRIDES_KEY,
+} from '../../../lib/timetable-overrides';
 
 export const dynamic = 'force-dynamic';
 
-function getRedis() {
-    const url = process.env.STORAGE_KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
-    const token = process.env.STORAGE_KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
-    if (!url || !token) throw new Error('Redis environment variables missing');
-    return new Redis({ url, token });
-}
-
-async function getOverrides(redis) {
-    const data = await redis.get(KEY) || {};
-    const modifiedEvents =
-        data.modifiedEvents && !Array.isArray(data.modifiedEvents) && typeof data.modifiedEvents === 'object'
-            ? data.modifiedEvents
-            : {};
-    return { ...EMPTY_OVERRIDES, ...data, modifiedEvents };
-}
 
 
 function isValidEvent(event) {
@@ -42,7 +30,7 @@ function isValidId(id) {
 
 export async function GET() {
     try {
-        return NextResponse.json(await getOverrides(getRedis()), {
+        return NextResponse.json(await getCachedOverrides(), {
             headers: { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=60' },
         });
     } catch {
@@ -77,7 +65,8 @@ export async function POST(request) {
             return NextResponse.json({ error: 'Action invalide.' }, { status: 400 });
         }
 
-        await redis.set(KEY, overrides);
+        await redis.set(OVERRIDES_KEY, overrides);
+        invalidateOverridesCache();
         return NextResponse.json(overrides);
     } catch {
         return NextResponse.json({ error: 'Stockage des modifications indisponible.' }, { status: 503 });
@@ -104,7 +93,8 @@ export async function DELETE(request) {
             return NextResponse.json({ error: 'Action invalide.' }, { status: 400 });
         }
 
-        await redis.set(KEY, overrides);
+        await redis.set(OVERRIDES_KEY, overrides);
+        invalidateOverridesCache();
         return NextResponse.json(overrides);
     } catch {
         return NextResponse.json({ error: 'Stockage des modifications indisponible.' }, { status: 503 });

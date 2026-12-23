@@ -3,7 +3,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import courses from '../../assets/courses.json';
-import { ICS_SOURCES, mergeEvents, parseIcs } from '../../lib/timetable';
+import {
+    DEFAULT_ACTIVE_GROUPS,
+    FUSION_ICS_SOURCE,
+    MATH_GROUP_SOURCES,
+    getDefaultActiveGroups,
+    mergeEvents,
+    parseActiveGroups,
+    parseIcs,
+} from '../../lib/timetable';
 
 const STORAGE_KEY = 'timetable-config';
 const ADMIN_STORAGE_KEY = 'timetable-admin-session';
@@ -15,6 +23,10 @@ const START_HOUR = 8;
 const END_HOUR = 18;
 const TRACKS = ['CRYPTO', 'DATA', 'LIBRE'];
 const SELECTABLE_COURSES = courses.filter((course) => !course.alwaysDisplayed);
+const MI_GROUPS = {
+    ...DEFAULT_ACTIVE_GROUPS,
+    ST6: [1, 3],
+};
 
 function getPwaInstallDismissalExpiry() {
     try {
@@ -37,6 +49,27 @@ function getTrackCourses(track) {
     if (track === 'CRYPTO') return ['PR6', 'CR6', 'SI6', 'AC6', 'LO6'];
     if (track === 'DATA') return ['BD6', 'LO6', 'OP6', 'ST6'];
     return ['GAS6', 'AC6', 'LO6'];
+}
+
+function getCourseSection(course) {
+    const category = String(course.category || '').toLocaleLowerCase('fr');
+    if (category.includes('math')) return 'math';
+    if (category.includes('info')) return 'info';
+    return 'other';
+}
+
+function formatActiveGroups(activeGroups, activeCodes) {
+    return activeCodes
+        .filter((code) => MATH_GROUP_SOURCES[code])
+        .map((code) => `${code}:${(activeGroups[code] || []).join('|')}`)
+        .join(',');
+}
+
+function getGroupableCourses(activeCodes) {
+    return activeCodes
+        .filter((code) => MATH_GROUP_SOURCES[code])
+        .map((code) => courses.find((course) => course.code === code))
+        .filter(Boolean);
 }
 
 function layoutOverlappingEvents(dayEvents) {
@@ -118,11 +151,13 @@ function formatWeek(date) {
 export default function TimetablePage() {
     const [track, setTrack] = useState('CRYPTO');
     const [activeCodes, setActiveCodes] = useState(() => getTrackCourses('CRYPTO'));
+    const [activeGroups, setActiveGroups] = useState(() => getDefaultActiveGroups());
     const [events, setEvents] = useState([]);
     const [lastSyncedAt, setLastSyncedAt] = useState(null);
     const [weekStart, setWeekStart] = useState(() => new Date(2026, 8, 7));
     const [selectedDay, setSelectedDay] = useState(0);
     const [modalOpen, setModalOpen] = useState(false);
+    const [setupStep, setSetupStep] = useState(1);
     const [preview, setPreview] = useState(false);
     const [initialized, setInitialized] = useState(false);
     const [shareUrl, setShareUrl] = useState('');
@@ -301,10 +336,12 @@ export default function TimetablePage() {
         const params = new URLSearchParams(window.location.search);
         const sharedCourses = params.get('courses');
         const sharedTrack = params.get('track')?.toUpperCase();
+        const sharedGroups = params.get('groups');
         if (sharedCourses !== null || sharedTrack) {
             const sharedCodes = (sharedCourses || '').split(',').filter((code) => SELECTABLE_COURSES.some((course) => course.code === code));
             setTrack(TRACKS.includes(sharedTrack) ? sharedTrack : 'LIBRE');
             setActiveCodes(sharedCodes);
+            setActiveGroups(parseActiveGroups(sharedGroups));
             setPreview(true);
         } else {
             try {
@@ -312,6 +349,7 @@ export default function TimetablePage() {
                 if (saved && TRACKS.includes(saved.track) && Array.isArray(saved.courses)) {
                     setTrack(saved.track);
                     setActiveCodes(saved.courses.filter((code) => SELECTABLE_COURSES.some((course) => course.code === code)));
+                    setActiveGroups(parseActiveGroups(saved.groups));
                 } else {
                     setModalOpen(true);
                 }
@@ -326,10 +364,27 @@ export default function TimetablePage() {
         if (!initialized) return;
         let cancelled = false;
         setLastSyncedAt(null);
-        const calendarRequest = Promise.all(ICS_SOURCES.map(async (url) => {
+        const includeLo6Group2 = activeCodes.includes('LO6') && activeGroups.LO6?.includes(2);
+        const sourceRequests = [
+            {
+                url: FUSION_ICS_SOURCE,
+                options: {
+                    excludeCourseCodes: [
+                        ...Object.keys(MATH_GROUP_SOURCES).filter((code) => code !== 'LO6'),
+                        ...(includeLo6Group2 ? [] : ['LO6']),
+                    ],
+                    courseGroups: includeLo6Group2 ? { LO6: 2 } : {},
+                },
+            },
+            ...activeCodes.flatMap((code) => Object.entries(MATH_GROUP_SOURCES[code] || {})
+                .filter(([group]) => activeGroups[code]?.includes(Number(group)))
+                .filter(([, url]) => Boolean(url))
+                .map(([group, url]) => ({ url, options: { courseCode: code, courseGroup: Number(group) } }))),
+        ];
+        const calendarRequest = Promise.all(sourceRequests.map(async ({ url, options }) => {
             const response = await fetch(`/api/ics?url=${encodeURIComponent(url)}`);
             if (!response.ok) throw new Error('Impossible de charger le calendrier');
-            return parseIcs(await response.text(), courses);
+            return parseIcs(await response.text(), courses, options);
         }));
         const overridesRequest = fetch('/api/overrides', { cache: 'no-store' })
             .then((response) => {
@@ -353,12 +408,12 @@ export default function TimetablePage() {
             }
         });
         return () => { cancelled = true; };
-    }, [initialized]);
+    }, [initialized, activeCodes, activeGroups]);
 
 
     const { events: weekEvents, hiddenEvents } = useMemo(
-        () => mergeEvents(events, overrides, weekStart, activeCodes, courses),
-        [events, overrides, weekStart, activeCodes],
+        () => mergeEvents(events, overrides, weekStart, activeCodes, courses, activeGroups),
+        [events, overrides, weekStart, activeCodes, activeGroups],
     );
     const days = useMemo(() => DAYS.map((_, index) => {
         const date = new Date(weekStart);
@@ -369,14 +424,32 @@ export default function TimetablePage() {
     const displayedDays = activeView === 'day'
         ? [selectedDay]
         : DAYS.map((_, index) => index);
+    const groupableCourses = getGroupableCourses(activeCodes);
+    const setupTotalSteps = 1 + groupableCourses.length;
+    useEffect(() => {
+        if (modalOpen && setupStep > setupTotalSteps) setSetupStep(setupTotalSteps);
+    }, [modalOpen, setupStep, setupTotalSteps]);
 
     function selectTrack(nextTrack) {
         setTrack(nextTrack);
         setActiveCodes(getTrackCourses(nextTrack));
+        setActiveGroups(getDefaultActiveGroups());
     }
 
     function toggleCourse(code) {
         setActiveCodes((current) => current.includes(code) ? current.filter((item) => item !== code) : [...current, code]);
+    }
+
+    function toggleGroup(code, group) {
+        setActiveGroups((current) => {
+            const selected = current[code] || [];
+            return {
+                ...current,
+                [code]: selected.includes(group)
+                    ? selected.filter((item) => item !== group)
+                    : [...selected, group].sort((first, second) => first - second),
+            };
+        });
     }
 
     function openEventDetails(event) {
@@ -579,8 +652,9 @@ export default function TimetablePage() {
     }
 
     function saveConfiguration() {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({ track, courses: activeCodes }));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ track, courses: activeCodes, groups: activeGroups }));
         setModalOpen(false);
+        setSetupStep(1);
         setPreview(false);
         setNotice('Votre emploi du temps par défaut est enregistré.');
     }
@@ -600,8 +674,10 @@ export default function TimetablePage() {
         const url = new URL('/timetable', window.location.origin);
         url.searchParams.set('courses', activeCodes.join(','));
         url.searchParams.set('track', track);
+        url.searchParams.set('groups', formatActiveGroups(activeGroups, activeCodes));
         const calendar = new URL('/api/calendar.ics', window.location.origin);
         calendar.searchParams.set('courses', activeCodes.join(','));
+        calendar.searchParams.set('groups', formatActiveGroups(activeGroups, activeCodes));
         setShareUrl(url.toString());
         setCalendarUrl(calendar.toString());
         setShareOpen(true);
@@ -685,6 +761,7 @@ export default function TimetablePage() {
                     </button>
                     <button type="button" className="timetable-config-button" aria-label="Configurer mon EDT" title="Configurer mon EDT" onClick={(event) => {
                         focusReturnRef.current = event.currentTarget;
+                        setSetupStep(1);
                         setModalOpen(true);
                     }}>
                         <i className="fas fa-cog" aria-hidden="true" />
@@ -837,27 +914,95 @@ export default function TimetablePage() {
                         <button type="button" className="timetable-icon-button timetable-modal-close" aria-label="Fermer la configuration" onClick={() => setModalOpen(false)}>×</button>
                         <span className="timetable-eyebrow">Personnalisation</span>
                         <h2 id="timetable-modal-title">Configurez votre emploi du temps</h2>
-                        <p>Sélectionnez les options à afficher dans l'emploi du temps</p>
-                        <div className="timetable-track-options" role="group" aria-label="Parcours">
-                            {TRACKS.map((item) => <button type="button" className={track === item ? 'is-selected' : ''} aria-pressed={track === item} key={item} onClick={() => selectTrack(item)}>{item}</button>)}
+                        <p>
+                            Étape {setupStep} sur {setupTotalSteps} ·
+                            {setupStep === 1
+                                ? ' Parcours et matières'
+                                : ` Groupe de TD — ${groupableCourses[setupStep - 2]?.name || ''}`}
+                        </p>
+                        <div className="timetable-setup-progress" role="progressbar" aria-label={`Étape ${setupStep} sur ${setupTotalSteps}`} aria-valuemin="1" aria-valuemax={setupTotalSteps} aria-valuenow={setupStep}>
+                            <span style={{ width: `${(setupStep / setupTotalSteps) * 100}%` }} />
                         </div>
-                        <label className="timetable-search">
-                            <span>Rechercher une option</span>
-                            <input type="search" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder="Nom ou code matière" />
-                        </label>
-                        <div className="timetable-course-options">
-                            {SELECTABLE_COURSES.filter((course) => `${course.name} ${course.code}`.toLocaleLowerCase('fr').includes(searchTerm.trim().toLocaleLowerCase('fr'))).map((course) => (
-                                <label key={course.code}>
-                                    <input type="checkbox" checked={activeCodes.includes(course.code)} onChange={() => toggleCourse(course.code)} />
-                                    <span className="timetable-course-dot" style={{ '--course-color': course.color }} />
-                                    <span className="timetable-course-label"><strong>{course.name}</strong><small>{course.code}</small></span>
+                        {setupStep === 1 ? (
+                            <>
+                                <div className="timetable-track-options" role="group" aria-label="Parcours">
+                                    {TRACKS.map((item) => <button type="button" className={track === item ? 'is-selected' : ''} aria-pressed={track === item} key={item} onClick={() => selectTrack(item)}>{item}</button>)}
+                                </div>
+                                <label className="timetable-search">
+                                    <span>Rechercher une matière</span>
+                                    <input type="search" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder="Nom ou code matière" />
                                 </label>
-                            ))}
-                            {!SELECTABLE_COURSES.some((course) => `${course.name} ${course.code}`.toLocaleLowerCase('fr').includes(searchTerm.trim().toLocaleLowerCase('fr'))) && <p className="timetable-no-results">Aucune option trouvée.</p>}
-                        </div>
+                                <div className="timetable-course-options">
+                                    {[
+                                        ['math', 'Mathématiques'],
+                                        ['info', 'Informatique'],
+                                        ['other', 'Autres'],
+                                    ].map(([section, label]) => {
+                                        const sectionCourses = SELECTABLE_COURSES.filter((course) =>
+                                            getCourseSection(course) === section
+                                            && `${course.name} ${course.code}`.toLocaleLowerCase('fr').includes(searchTerm.trim().toLocaleLowerCase('fr'))
+                                        );
+                                        if (!sectionCourses.length) return null;
+                                        return (
+                                            <section className="timetable-course-section" key={section}>
+                                                <h3>{label}</h3>
+                                                <div className="timetable-course-section-options">
+                                                    {sectionCourses.map((course) => (
+                                                        <label key={course.code}>
+                                                            <input type="checkbox" checked={activeCodes.includes(course.code)} onChange={() => toggleCourse(course.code)} />
+                                                            <span className="timetable-course-dot" style={{ '--course-color': course.color }} />
+                                                            <span className="timetable-course-label"><strong>{course.name}</strong><small>{course.code}</small></span>
+                                                        </label>
+                                                    ))}
+                                                </div>
+                                            </section>
+                                        );
+                                    })}
+                                    {!SELECTABLE_COURSES.some((course) => `${course.name} ${course.code}`.toLocaleLowerCase('fr').includes(searchTerm.trim().toLocaleLowerCase('fr'))) && <p className="timetable-no-results">Aucune matière trouvée.</p>}
+                                </div>
+                            </>
+                        ) : (
+                            <div className="timetable-group-options">
+                                {groupableCourses[setupStep - 2] && (() => {
+                                    const course = groupableCourses[setupStep - 2];
+                                    const groups = MATH_GROUP_SOURCES[course.code];
+                                    return (
+                                        <section className="timetable-group-course">
+                                            <h3><span className="timetable-course-dot" style={{ '--course-color': course.color }} />{course.name}</h3>
+                                            <div className="timetable-group-choices" role="group" aria-label={`Groupes de TD pour ${course.name}`}>
+                                                {Object.keys(groups).map((group) => {
+                                                    const number = Number(group);
+                                                    const isMiGroup = MI_GROUPS[course.code]?.includes(number);
+                                                    return (
+                                                        <label key={group}>
+                                                            <input type="checkbox" checked={(activeGroups[course.code] || []).includes(number)} onChange={() => toggleGroup(course.code, number)} />
+                                                            <span>Groupe {group}{isMiGroup ? ' (MI)' : ''}</span>
+                                                        </label>
+                                                    );
+                                                })}
+                                            </div>
+                                        </section>
+                                    );
+                                })()}
+                                {!groupableCourses.length && <p>Aucune matière avec groupe sélectionnée.</p>}
+                            </div>
+                        )}
                         <div className="timetable-modal-footer">
-                            <button type="button" className="timetable-button is-secondary" onClick={() => setModalOpen(false)}>Annuler</button>
-                            <button type="button" className="timetable-button" onClick={saveConfiguration}>Enregistrer mon EDT</button>
+                            {setupStep === 1 ? (
+                                <>
+                                    <button type="button" className="timetable-button is-secondary" onClick={() => setModalOpen(false)}>Annuler</button>
+                                    {groupableCourses.length
+                                        ? <button type="button" className="timetable-button" onClick={() => setSetupStep(2)}>Suivant</button>
+                                        : <button type="button" className="timetable-button" onClick={saveConfiguration}>Valider</button>}
+                                </>
+                            ) : (
+                                <>
+                                    <button type="button" className="timetable-button is-secondary" onClick={() => setSetupStep((current) => current > 2 ? current - 1 : 1)}>Précédent</button>
+                                    {setupStep < setupTotalSteps
+                                        ? <button type="button" className="timetable-button" onClick={() => setSetupStep((current) => current + 1)}>Suivant</button>
+                                        : <button type="button" className="timetable-button" onClick={saveConfiguration}>Valider</button>}
+                                </>
+                            )}
                         </div>
                     </section>
                 </div>

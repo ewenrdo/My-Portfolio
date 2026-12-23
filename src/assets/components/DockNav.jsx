@@ -10,6 +10,7 @@ function DockNav() {
         { to: '/', label: 'Accueil', icon: 'fas fa-home' },
         { to: '/portfolio', label: 'Portfolio', icon: 'fas fa-folder-open' },
         { to: '/ressources', label: 'Ressources', icon: 'fas fa-book-open' },
+        { to: '/wiki', label: 'Notes', icon: 'fas fa-book' },
     ];
 
     return (

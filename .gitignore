@@ -7,5 +7,6 @@ desktop.ini
 .vercel
 .env*.local
 .env*
+!.env.example
 .stfolder*/
 .trashed*

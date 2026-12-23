@@ -27,19 +27,43 @@
     "name": "Statistiques",
     "color": "#0891b2",
     "resourceUrl": null,
-    "category": "tronc_commun"
+    "category": "specifique_math"
   },
   {
     "code": "OP6",
     "name": "Optimisation",
     "color": "#059669",
     "resourceUrl": null,
-    "category": "specifique_info"
+    "category": "specifique_math"
   },
   {
     "code": "FH6",
     "name": "Fonctions holomorphes",
     "color": "#c026d3",
+    "resourceUrl": null,
+    "category": "option_math"
+  },
+  {
+    "code": "ED6",
+    "name": "Équations différentielles",
+    "match": ["equdiff", "equations differentielles", "eq. diff"],
+    "color": "#0f766e",
+    "resourceUrl": null,
+    "category": "option_math"
+  },
+  {
+    "code": "HP6",
+    "name": "Histoire et philosophie des mathématiques",
+    "match": ["histphil", "histoire", "philosophie"],
+    "color": "#4338ca",
+    "resourceUrl": null,
+    "category": "option_math"
+  },
+  {
+    "code": "OS6",
+    "name": "Ouverture scientifique",
+    "match": ["ouvert.sc", "ouverture scientifique"],
+    "color": "#0284c7",
     "resourceUrl": null,
     "category": "option_math"
   },
@@ -55,7 +79,7 @@
     "name": "Logique",
     "color": "#d97706",
     "resourceUrl": "https://ewenrdo.fr/ressources?slug=lo6",
-    "category": "tronc_commun"
+    "category": "specifique_math"
   },
   {
     "code": "PR6",
@@ -69,7 +93,7 @@
     "name": "Bases de Données",
     "color": "#2563eb",
     "resourceUrl": null,
-    "category": "tronc_commun"
+    "category": "specifique_info"
   },
   {
     "code": "GAS6",
@@ -105,14 +129,14 @@
     "name": "Initiation à la Médiation Scientifique",
     "color": "#4d7c0f",
     "resourceUrl": null,
-    "category": "option_math"
+    "category": "option_info"
   },
   {
     "code": "IR6",
     "name": "Initiation à la Recherche",
     "color": "#7c3aed",
     "resourceUrl": null,
-    "category": "option_math"
+    "category": "option_info"
   },
   {
     "code": "IGL6",

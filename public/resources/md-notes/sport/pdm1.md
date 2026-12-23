@@ -105,13 +105,11 @@
 - Oiseau : 3 x 15-20 (1'15) (6kg)
 - Band Pull-Apart élastique : 3 x 12-15 (1'15)
 - Y-T-W élévations au sol : 3 x 10-12 (1')
-- Gainage latéral : 3 x 30-45s (1')
 
 ### Séance 6 : Mobilité & Prévention (Maison — 30 min)
 - Dorsiflexion des chevilles contre mur : 3 x 10 reps / côté
 - Ouverture de hanches (90/90) : 3 x 45s / côté
 - Cat-Cow (Mobilisation colonne) : 2 x 10 cycles
-- Étirement chaîne postérieure avec élastique : 3 x 45s / côté
 
 ## INSTRUCTIONS DE TRANSITION M2 & M3
 
@@ -119,12 +117,11 @@
 - Objectif : Maximiser le volume de travail et le temps sous tension sur tes points faibles (Haut de pecs, Cuisses, Dos).
 - Fourchette de reps : Passages à 10 – 12 reps sur les polyarticulaires (RIR 1-2).
 - Volume : Ajout potentiel de +1 série sur les exercices points faibles (ex: 4 séries au lieu de 3).
+- Alimentation : +100kcal / j
 - Rotation des exercices (20 % du programme) :
-  - Dos : Remplacer le Tirage Vertical classique par le Tirage vertical unilatéral à genoux à la poulie haute (One-Arm Kneeling Lat Pulldown) pour accentuer la contraction du grand dorsal et l'épaisseur.
-  - Biceps : Curl Pupitre -> Curl Incliné Haltères
-  - Triceps : Extension Poulie -> Dips Lestés ou Extension au-dessus de la tête à un bras
-  - Pecs : DVP Couché -> Écarté Incliné Poulie / Machine Convergente
-  - Ajouter un exercice avant-bras ? (superset curl poignet vers le haut & bas ?)
+  - [Upper] Pecs : DVP Couché -> Chest press
+  - [Full body] Brachial : curl marteau -> curl marteau poulie
+  - [Lower] Mollets : passage en unilatéral
 - Action : À la semaine 8 du M1, faire un bilan sur Hevy (charges atteintes, fatigue lombaire, ressenti) pour générer la version exacte des séances M2.
 
 ### MÉSOCYCLE 3 (Mois 5-6) — Surcharge Mécanique & Force
@@ -133,6 +130,30 @@
 - Récupération : Augmentation des temps de repos (+30s à +1min sur les gros lifts).
 - Focus : Consolidation de la surcharge progressive sur les charges de référence.
 - Action : À la fin du M2, ajuster les séances pour le dernier bloc de 2 mois.
+
+-> à voir : 
+  - Dos : Remplacer le Tirage Vertical classique par le Tirage vertical unilatéral à genoux à la poulie haute (One-Arm Kneeling Lat Pulldown) pour accentuer la contraction du grand dorsal et l'épaisseur.
+  - Biceps : Curl Pupitre -> Curl Incliné Haltères
+
+### M1 (deload)
+
+Volume : 2 séries par exercice.
+Intensité : RIR 3–4
+Charges : ~85–90 % des charges normales
+
+#### Full-Body A
+- Développé Incliné haltère : 2 × 8–10
+- Tractions : 2 × 8–10
+- Presse à cuisses horizontale : 2 × 10–12
+- Leg Curl allongé (machine) : 2 × 10–12
+- Curl pupitre (machine) : 2 × 10–12
+
+#### Full-Body B
+- Soulevé de Terre Roumain (haltères) : 2 × 8–10
+- Chest Press : 2 × 10–12
+- Seated row : 2 × 10–12
+- Extension jambes (machine) : 2 × 10–12
+- Crunch poulie : 2 × 12–15
 
 -------
 

@@ -1,8 +1,12 @@
-import { Redis } from '@upstash/redis';
 import courses from '../../../assets/courses.json';
-import { ICS_SOURCES, mergeEvents, parseIcs } from '../../../lib/timetable';
-
-const EMPTY_OVERRIDES = { customEvents: [], modifiedEvents: {}, hiddenEventIds: [], cancelledEventIds: [] };
+import {
+    FUSION_ICS_SOURCE,
+    MATH_GROUP_SOURCES,
+    mergeEvents,
+    parseActiveGroups,
+    parseIcs,
+} from '../../../lib/timetable';
+import { getCachedOverrides } from '../../../lib/timetable-overrides';
 const PARIS_TIMEZONE = [
     'BEGIN:VTIMEZONE',
     'TZID:Europe/Paris',
@@ -27,32 +31,12 @@ const PARIS_TIMEZONE = [
 export const dynamic = 'force-dynamic';
 
 function getRedis() {
-    const url = process.env.STORAGE_KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
-    const token = process.env.STORAGE_KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+    const url = process.env.STORAGE_KV_REST_API_URL;
+    const token = process.env.STORAGE_KV_REST_API_TOKEN;
     if (!url || !token) throw new Error('Redis environment variables missing');
     return new Redis({ url, token });
 }
 
-async function getOverrides() {
-    const stored = await getRedis().get('timetable:overrides');
-    const data = stored && typeof stored === 'object' ? stored : {};
-    return {
-        ...EMPTY_OVERRIDES,
-        ...data,
-        customEvents: Array.isArray(data.customEvents)
-            ? data.customEvents.filter((event) => event && typeof event === 'object' && typeof event.start === 'string')
-            : [],
-        modifiedEvents: data.modifiedEvents && !Array.isArray(data.modifiedEvents) && typeof data.modifiedEvents === 'object'
-            ? Object.fromEntries(Object.entries(data.modifiedEvents).filter(([, event]) => event && typeof event === 'object'))
-            : {},
-        hiddenEventIds: Array.isArray(data.hiddenEventIds)
-            ? data.hiddenEventIds.filter((id) => typeof id === 'string' && /_\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(id))
-            : [],
-        cancelledEventIds: Array.isArray(data.cancelledEventIds)
-            ? data.cancelledEventIds.filter((id) => typeof id === 'string')
-            : [],
-    };
-}
 
 function parseIcsDate(value) {
     const match = value?.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})?Z?$/);
@@ -152,20 +136,39 @@ function serializeCalendar(events) {
 
 export async function GET(request) {
     try {
-        const [calendarSets, overrides] = await Promise.all([
-            Promise.all(ICS_SOURCES.map(async (url) => {
-                const response = await fetch(url, { next: { revalidate: 1800 } });
-                if (!response.ok) throw new Error('Calendar source unavailable');
-                return parseIcs(await response.text(), courses);
-            })),
-            getOverrides(),
-        ]);
-        const baseEvents = calendarSets.flat();
-        const bounds = getEventBounds(baseEvents, overrides.customEvents);
-        const requestedCourses = new URL(request.url).searchParams.get('courses');
+        const params = new URL(request.url).searchParams;
+        const requestedCourses = params.get('courses');
         const courseCodes = requestedCourses === null
             ? null
             : new Set(requestedCourses.split(',').filter((code) => courses.some((course) => course.code === code)));
+        const activeCodes = courseCodes ? [...courseCodes] : courses.map((course) => course.code);
+        const activeGroups = parseActiveGroups(params.get('groups'));
+        const includeLo6Group2 = activeCodes.includes('LO6') && activeGroups.LO6?.includes(2);
+        const sources = [
+            fetch(FUSION_ICS_SOURCE, { next: { revalidate: 1800 } }).then(async (response) => {
+                if (!response.ok) throw new Error('Calendar source unavailable');
+                return parseIcs(await response.text(), courses, {
+                    excludeCourseCodes: [
+                        ...Object.keys(MATH_GROUP_SOURCES).filter((code) => code !== 'LO6'),
+                        ...(includeLo6Group2 ? [] : ['LO6']),
+                    ],
+                    courseGroups: includeLo6Group2 ? { LO6: 2 } : {},
+                });
+            }),
+            ...activeCodes.flatMap((code) => Object.entries(MATH_GROUP_SOURCES[code] || {})
+                .filter(([group]) => activeGroups[code]?.includes(Number(group)))
+                .filter(([, url]) => Boolean(url))
+                .map(([group, url]) => fetch(url, { next: { revalidate: 1800 } }).then(async (response) => {
+                    if (!response.ok) throw new Error('Calendar source unavailable');
+                    return parseIcs(await response.text(), courses, { courseCode: code, courseGroup: Number(group) });
+                }))),
+        ];
+        const [calendarSets, overrides] = await Promise.all([
+            Promise.all(sources),
+            getCachedOverrides(),
+        ]);
+        const baseEvents = calendarSets.flat();
+        const bounds = getEventBounds(baseEvents, overrides.customEvents);
         const cancelledIds = new Set(overrides.cancelledEventIds);
         const events = [];
 
@@ -178,6 +181,7 @@ export async function GET(request) {
                     weekStart,
                     courses.map((course) => course.code),
                     courses,
+                    activeGroups,
                 );
                 events.push(...occurrences.filter((event) => (
                     !cancelledIds.has(event.occurrenceId)
