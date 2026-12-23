@@ -692,6 +692,80 @@
     }
 }
 
+.timetable-setup-progress {
+    height: 0.35rem;
+    margin: -0.3rem 0 1rem;
+    overflow: hidden;
+    border-radius: 999px;
+    background: #e9edf5;
+
+    span {
+        display: block;
+        height: 100%;
+        border-radius: inherit;
+        background: #3446b3;
+        transition: width 180ms ease;
+    }
+}
+
+.timetable-group-options {
+    display: grid;
+    gap: 0.65rem;
+    min-height: 0;
+    padding-right: 0.25rem;
+    overflow-y: auto;
+}
+
+.timetable-group-course {
+    padding: 0.75rem;
+    border: 1px solid #edf0f5;
+    border-radius: 0.75rem;
+    background: #fff;
+
+    h3 {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        margin: 0 0 0.6rem;
+        color: #303b52;
+        font-size: 0.82rem;
+    }
+
+    > p {
+        margin: 0;
+        color: #7a8497;
+        font-size: 0.75rem;
+    }
+}
+
+.timetable-group-choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+
+    label {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.45rem 0.6rem;
+        border: 1px solid #e1e5ed;
+        border-radius: 0.55rem;
+        color: #59657a;
+        cursor: pointer;
+        font-size: 0.75rem;
+
+        &:has(input:checked) {
+            border-color: #aab4ef;
+            background: #f5f6ff;
+            color: #3446b3;
+        }
+    }
+
+    input {
+        accent-color: #3446b3;
+    }
+}
+
 .timetable-course-options {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));

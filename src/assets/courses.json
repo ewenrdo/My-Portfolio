@@ -44,6 +44,30 @@
     "category": "option_math"
   },
   {
+    "code": "ED6",
+    "name": "Équations différentielles",
+    "match": ["equdiff", "equations differentielles", "eq. diff"],
+    "color": "#0f766e",
+    "resourceUrl": null,
+    "category": "option_math"
+  },
+  {
+    "code": "HP6",
+    "name": "Histoire et philosophie des mathématiques",
+    "match": ["histphil", "histoire", "philosophie"],
+    "color": "#4338ca",
+    "resourceUrl": null,
+    "category": "option_math"
+  },
+  {
+    "code": "OS6",
+    "name": "Ouverture scientifique",
+    "match": ["ouvert.sc", "ouverture scientifique"],
+    "color": "#0284c7",
+    "resourceUrl": null,
+    "category": "option_math"
+  },
+  {
     "code": "GAE6",
     "name": "Géométrie affine et euclidienne",
     "color": "#9333ea",

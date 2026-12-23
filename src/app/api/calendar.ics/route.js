@@ -1,6 +1,13 @@
 import { Redis } from '@upstash/redis';
 import courses from '../../../assets/courses.json';
-import { ICS_SOURCES, mergeEvents, parseIcs } from '../../../lib/timetable';
+import {
+    DEFAULT_ACTIVE_GROUPS,
+    FUSION_ICS_SOURCE,
+    MATH_GROUP_SOURCES,
+    mergeEvents,
+    parseActiveGroups,
+    parseIcs,
+} from '../../../lib/timetable';
 
 const EMPTY_OVERRIDES = { customEvents: [], modifiedEvents: {}, hiddenEventIds: [], cancelledEventIds: [] };
 const PARIS_TIMEZONE = [
@@ -152,20 +159,34 @@ function serializeCalendar(events) {
 
 export async function GET(request) {
     try {
-        const [calendarSets, overrides] = await Promise.all([
-            Promise.all(ICS_SOURCES.map(async (url) => {
-                const response = await fetch(url, { next: { revalidate: 1800 } });
+        const params = new URL(request.url).searchParams;
+        const requestedCourses = params.get('courses');
+        const courseCodes = requestedCourses === null
+            ? null
+            : new Set(requestedCourses.split(',').filter((code) => courses.some((course) => course.code === code)));
+        const activeCodes = courseCodes ? [...courseCodes] : courses.map((course) => course.code);
+        const activeGroups = parseActiveGroups(params.get('groups'));
+        const sources = [
+            fetch(FUSION_ICS_SOURCE, { next: { revalidate: 1800 } }).then(async (response) => {
                 if (!response.ok) throw new Error('Calendar source unavailable');
-                return parseIcs(await response.text(), courses);
-            })),
+                return parseIcs(await response.text(), courses, {
+                    excludeCourseCodes: Object.keys(MATH_GROUP_SOURCES).filter((code) => code !== 'LO6'),
+                    courseGroups: { LO6: DEFAULT_ACTIVE_GROUPS.LO6[0] },
+                });
+            }),
+            ...activeCodes.flatMap((code) => Object.entries(MATH_GROUP_SOURCES[code] || {})
+                .filter(([group]) => activeGroups[code]?.includes(Number(group)))
+                .map(([group, url]) => fetch(url, { next: { revalidate: 1800 } }).then(async (response) => {
+                    if (!response.ok) throw new Error('Calendar source unavailable');
+                    return parseIcs(await response.text(), courses, { courseGroup: Number(group) });
+                }))),
+        ];
+        const [calendarSets, overrides] = await Promise.all([
+            Promise.all(sources),
             getOverrides(),
         ]);
         const baseEvents = calendarSets.flat();
         const bounds = getEventBounds(baseEvents, overrides.customEvents);
-        const requestedCourses = new URL(request.url).searchParams.get('courses');
-        const courseCodes = requestedCourses === null
-            ? null
-            : new Set(requestedCourses.split(',').filter((code) => courses.some((course) => course.code === code)));
         const cancelledIds = new Set(overrides.cancelledEventIds);
         const events = [];
 
@@ -178,6 +199,7 @@ export async function GET(request) {
                     weekStart,
                     courses.map((course) => course.code),
                     courses,
+                    activeGroups,
                 );
                 events.push(...occurrences.filter((event) => (
                     !cancelledIds.has(event.occurrenceId)

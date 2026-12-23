@@ -1,6 +1,83 @@
+const ICS_BASE_URL = 'https://edt.math.univ-paris-diderot.fr/data/';
+export const FUSION_ICS_SOURCE = `${ICS_BASE_URL}fusionL3MI.ics`;
+
+export const MATH_GROUP_SOURCES = {
+    ED6: {
+        1: `${ICS_BASE_URL}LicMFAsem56Gr1.MT16E015.ics`,
+        2: `${ICS_BASE_URL}LicMFAsem56Gr2.MT16E015.ics`,
+        3: `${ICS_BASE_URL}LicMFAsem56Gr3.MT16E015.ics`,
+        4: `${ICS_BASE_URL}LicMFAsem56Gr4.MT16E015.ics`,
+    },
+    FH6: {
+        1: `${ICS_BASE_URL}LicMFAsem56Gr1.MT16E025.ics`,
+        2: `${ICS_BASE_URL}LicMFAsem56Gr2.MT16E025.ics`,
+    },
+    LO6: {
+        1: `${ICS_BASE_URL}LicMFAsem56Gr1.MT16E035.ics`,
+    },
+    AC6: {
+        1: `${ICS_BASE_URL}LicMFAsem56Gr1.MT16E045.ics`,
+        2: `${ICS_BASE_URL}LicMFAsem56Gr2.MT16E045.ics`,
+        3: `${ICS_BASE_URL}LicMFAsem56Gr3.MT16E045.ics`,
+    },
+    GAE6: {
+        1: `${ICS_BASE_URL}LicMFAsem56Gr1.MT16E055.ics`,
+        2: `${ICS_BASE_URL}LicMFAsem56Gr2.MT16E055.ics`,
+    },
+    OP6: {
+        1: `${ICS_BASE_URL}LicMFAsem56Gr1.MT16E065.ics`,
+        2: `${ICS_BASE_URL}LicMFAsem56Gr2.MT16E065.ics`,
+        3: `${ICS_BASE_URL}LicMFAsem56Gr3.MT16E065.ics`,
+    },
+    ST6: {
+        1: `${ICS_BASE_URL}LicMFAsem56Gr1.MT16E075.ics`,
+        2: `${ICS_BASE_URL}LicMFAsem56Gr2.MT16E075.ics`,
+        3: `${ICS_BASE_URL}LicMFAsem56Gr3.MT16E075.ics`,
+    },
+    HP6: {
+        1: `${ICS_BASE_URL}LicMFAsem56Gr1.MT16E085.ics`,
+    },
+    OS6: {
+        2: `${ICS_BASE_URL}LicMFAsem56Gr2.MT16E095.ics`,
+    },
+};
+
+export const DEFAULT_ACTIVE_GROUPS = {
+    FH6: [1],
+    LO6: [2],
+    AC6: [3],
+    OP6: [2],
+    ST6: [1],
+};
+
 export const ICS_SOURCES = [
-    'https://edt.math.univ-paris-diderot.fr/data/fusionL3MI.ics',
+    FUSION_ICS_SOURCE,
+    ...Object.values(MATH_GROUP_SOURCES).flatMap((groups) => Object.values(groups)),
 ];
+
+export function getDefaultActiveGroups() {
+    return Object.fromEntries(Object.entries(MATH_GROUP_SOURCES).map(([code, groups]) => [
+        code,
+        DEFAULT_ACTIVE_GROUPS[code] || [Number(Object.keys(groups)[0])],
+    ]));
+}
+
+export function parseActiveGroups(value) {
+    const groups = getDefaultActiveGroups();
+    if (!value) return groups;
+
+    const entries = typeof value === 'string'
+        ? value.split(',').map((entry) => entry.split(':'))
+        : Object.entries(value);
+    entries.forEach(([code, selected]) => {
+        if (!MATH_GROUP_SOURCES[code]) return;
+        const selectedGroups = Array.isArray(selected) ? selected : selected?.split('|');
+        if (!selectedGroups) return;
+        groups[code] = [...new Set(selectedGroups.map(Number)
+            .filter((group) => Object.hasOwn(MATH_GROUP_SOURCES[code], group)))];
+    });
+    return groups;
+}
 
 const DAYS = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
 const EMPTY_OVERRIDES = { customEvents: [], modifiedEvents: {}, hiddenEventIds: [], cancelledEventIds: [] };
@@ -39,7 +116,7 @@ function occurrenceStartISO(date) {
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
 }
 
-export function parseIcs(ics, courseList) {
+export function parseIcs(ics, courseList, { courseGroup, courseGroups = {}, excludeCourseCodes = [] } = {}) {
     const unfolded = ics.replace(/\r\n[ \t]/g, '').replace(/\n[ \t]/g, '').split(/\r?\n/);
     const events = [];
     let current = null;
@@ -53,11 +130,19 @@ export function parseIcs(ics, courseList) {
             const start = parseIcsDate(current?.start);
             const end = parseIcsDate(current?.end);
             if (start && end) {
+                const course = matchCourse(current.title, courseList);
+                if (excludeCourseCodes.includes(course?.code)) {
+                    current = null;
+                    return;
+                }
                 events.push({
                     ...current,
                     start,
                     end,
-                    course: matchCourse(current.title, courseList),
+                    course,
+                    ...(courseGroup || courseGroups[course?.code]
+                        ? { courseGroup: courseGroup || courseGroups[course.code] }
+                        : {}),
                 });
             }
             current = null;
@@ -122,7 +207,7 @@ function localDate(value) {
     return Number.isNaN(date.getTime()) ? null : date;
 }
 
-export function mergeEvents(events, overrides = EMPTY_OVERRIDES, weekStart, activeCodes, courseList) {
+export function mergeEvents(events, overrides = EMPTY_OVERRIDES, weekStart, activeCodes, courseList, activeGroups) {
     const modifiedEvents = overrides.modifiedEvents || {};
     const hiddenIds = new Set(overrides.hiddenEventIds || []);
     const cancelledIds = new Set(overrides.cancelledEventIds || []);
@@ -147,7 +232,15 @@ export function mergeEvents(events, overrides = EMPTY_OVERRIDES, weekStart, acti
             occurrenceId,
         }];
     });
+    const isActiveGroup = (event) => {
+        if (!event.courseGroup) return true;
+        const selectedGroups = activeGroups?.[event.course?.code]
+            || getDefaultActiveGroups()[event.course?.code]
+            || [event.courseGroup];
+        return selectedGroups.includes(event.courseGroup);
+    };
     const officialEvents = expanded
+        .filter(isActiveGroup)
         .filter((event) => !hiddenIds.has(event.occurrenceId))
         .map((event) => {
             const modified = modifiedEvents[event.occurrenceId];
@@ -188,9 +281,13 @@ export function mergeEvents(events, overrides = EMPTY_OVERRIDES, weekStart, acti
         }];
     });
     const isActive = (event) => event.course?.alwaysDisplayed || activeCodes.includes(event.course?.code);
+    const uniqueEvents = new Map();
+    officialEvents.filter(isActive).forEach((event) => {
+        const key = `${event.course?.code}|${event.title}|${event.start.getTime()}|${event.end.getTime()}`;
+        if (!uniqueEvents.has(key)) uniqueEvents.set(key, event);
+    });
     return {
-        events: [...officialEvents, ...customEvents]
-            .filter(isActive)
+        events: [...uniqueEvents.values(), ...customEvents.filter(isActive)]
             .sort((first, second) => first.start - second.start),
         hiddenEvents,
     };
