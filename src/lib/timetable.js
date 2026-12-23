@@ -116,7 +116,12 @@ function occurrenceStartISO(date) {
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
 }
 
-export function parseIcs(ics, courseList, { courseGroup, courseGroups = {}, excludeCourseCodes = [] } = {}) {
+export function parseIcs(ics, courseList, {
+    courseCode,
+    courseGroup,
+    courseGroups = {},
+    excludeCourseCodes = [],
+} = {}) {
     const unfolded = ics.replace(/\r\n[ \t]/g, '').replace(/\n[ \t]/g, '').split(/\r?\n/);
     const events = [];
     let current = null;
@@ -130,7 +135,8 @@ export function parseIcs(ics, courseList, { courseGroup, courseGroups = {}, excl
             const start = parseIcsDate(current?.start);
             const end = parseIcsDate(current?.end);
             if (start && end) {
-                const course = matchCourse(current.title, courseList);
+                const course = courseList.find((item) => item.code === courseCode)
+                    || matchCourse(current.title, courseList);
                 if (excludeCourseCodes.includes(course?.code)) {
                     current = null;
                     return;

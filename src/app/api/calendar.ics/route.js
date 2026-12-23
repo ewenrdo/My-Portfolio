@@ -178,7 +178,7 @@ export async function GET(request) {
                 .filter(([group]) => activeGroups[code]?.includes(Number(group)))
                 .map(([group, url]) => fetch(url, { next: { revalidate: 1800 } }).then(async (response) => {
                     if (!response.ok) throw new Error('Calendar source unavailable');
-                    return parseIcs(await response.text(), courses, { courseGroup: Number(group) });
+                    return parseIcs(await response.text(), courses, { courseCode: code, courseGroup: Number(group) });
                 }))),
         ];
         const [calendarSets, overrides] = await Promise.all([

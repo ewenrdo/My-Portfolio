@@ -356,7 +356,7 @@ export default function TimetablePage() {
             },
             ...activeCodes.flatMap((code) => Object.entries(MATH_GROUP_SOURCES[code] || {})
                 .filter(([group]) => activeGroups[code]?.includes(Number(group)))
-                .map(([group, url]) => ({ url, options: { courseGroup: Number(group) } }))),
+                .map(([group, url]) => ({ url, options: { courseCode: code, courseGroup: Number(group) } }))),
         ];
         const calendarRequest = Promise.all(sourceRequests.map(async ({ url, options }) => {
             const response = await fetch(`/api/ics?url=${encodeURIComponent(url)}`);
