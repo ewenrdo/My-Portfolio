@@ -1,4 +1,3 @@
-import { Redis } from '@upstash/redis';
 import courses from '../../../assets/courses.json';
 import {
     FUSION_ICS_SOURCE,
@@ -7,8 +6,7 @@ import {
     parseActiveGroups,
     parseIcs,
 } from '../../../lib/timetable';
-
-const EMPTY_OVERRIDES = { customEvents: [], modifiedEvents: {}, hiddenEventIds: [], cancelledEventIds: [] };
+import { getCachedOverrides } from '../../../lib/timetable-overrides';
 const PARIS_TIMEZONE = [
     'BEGIN:VTIMEZONE',
     'TZID:Europe/Paris',
@@ -31,34 +29,6 @@ const PARIS_TIMEZONE = [
 ];
 
 export const dynamic = 'force-dynamic';
-
-function getRedis() {
-    const url = process.env.STORAGE_KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
-    const token = process.env.STORAGE_KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
-    if (!url || !token) throw new Error('Redis environment variables missing');
-    return new Redis({ url, token });
-}
-
-async function getOverrides() {
-    const stored = await getRedis().get('timetable:overrides');
-    const data = stored && typeof stored === 'object' ? stored : {};
-    return {
-        ...EMPTY_OVERRIDES,
-        ...data,
-        customEvents: Array.isArray(data.customEvents)
-            ? data.customEvents.filter((event) => event && typeof event === 'object' && typeof event.start === 'string')
-            : [],
-        modifiedEvents: data.modifiedEvents && !Array.isArray(data.modifiedEvents) && typeof data.modifiedEvents === 'object'
-            ? Object.fromEntries(Object.entries(data.modifiedEvents).filter(([, event]) => event && typeof event === 'object'))
-            : {},
-        hiddenEventIds: Array.isArray(data.hiddenEventIds)
-            ? data.hiddenEventIds.filter((id) => typeof id === 'string' && /_\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(id))
-            : [],
-        cancelledEventIds: Array.isArray(data.cancelledEventIds)
-            ? data.cancelledEventIds.filter((id) => typeof id === 'string')
-            : [],
-    };
-}
 
 function parseIcsDate(value) {
     const match = value?.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})?Z?$/);
@@ -187,7 +157,7 @@ export async function GET(request) {
         ];
         const [calendarSets, overrides] = await Promise.all([
             Promise.all(sources),
-            getOverrides(),
+            getCachedOverrides(),
         ]);
         const baseEvents = calendarSets.flat();
         const bounds = getEventBounds(baseEvents, overrides.customEvents);

@@ -8,12 +8,15 @@ export async function GET(request) {
     }
 
     try {
-        const response = await fetch(url, { next: { revalidate: 1800 } });
+        const response = await fetch(url, { next: { revalidate: 21600 } });
         if (!response.ok) {
             return NextResponse.json({ error: 'Impossible de charger le calendrier.' }, { status: 502 });
         }
         return new Response(await response.text(), {
-            headers: { 'Content-Type': 'text/calendar; charset=utf-8' },
+            headers: {
+                'Cache-Control': 'public, max-age=21600, s-maxage=21600, stale-while-revalidate=3600',
+                'Content-Type': 'text/calendar; charset=utf-8',
+            },
         });
     } catch {
         return NextResponse.json({ error: 'Impossible de charger le calendrier.' }, { status: 502 });

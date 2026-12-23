@@ -23,6 +23,10 @@ const START_HOUR = 8;
 const END_HOUR = 18;
 const TRACKS = ['CRYPTO', 'DATA', 'LIBRE'];
 const SELECTABLE_COURSES = courses.filter((course) => !course.alwaysDisplayed);
+const MI_GROUPS = {
+    ...DEFAULT_ACTIVE_GROUPS,
+    ST6: [1, 3],
+};
 
 function getPwaInstallDismissalExpiry() {
     try {
@@ -968,10 +972,11 @@ export default function TimetablePage() {
                                             <div className="timetable-group-choices" role="group" aria-label={`Groupes de TD pour ${course.name}`}>
                                                 {Object.keys(groups).map((group) => {
                                                     const number = Number(group);
+                                                    const isMiGroup = MI_GROUPS[course.code]?.includes(number);
                                                     return (
                                                         <label key={group}>
                                                             <input type="checkbox" checked={(activeGroups[course.code] || []).includes(number)} onChange={() => toggleGroup(course.code, number)} />
-                                                            <span>{course.code === 'LO6' && number === 2 ? 'Groupe 2 (fusion MI)' : `Groupe ${group}`}</span>
+                                                            <span>Groupe {group}{isMiGroup ? ' (MI)' : ''}</span>
                                                         </label>
                                                     );
                                                 })}
