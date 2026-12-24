@@ -34,7 +34,7 @@
             {
                 "name": "glycogene.md",
                 "slug": "glycogene",
-                "path": "/resources/md-notes/sport/glycogene.md",   
+                "path": "/resources/md-notes/sport/glycogene.md",
                 "title": "Glycogène",
                 "credits": "Ewen Rodrigues de Oliveira",
                 "date": "2026-09-01"
@@ -126,6 +126,14 @@
                 "date": "2026-09-06"
             }
         ]
+    },
+    {
+        "name": "s5-anglais.md",
+        "slug": "s5-anglais",
+        "path": "/resources/md-notes/s5-anglais.md",
+        "title": "Anglais (notes de cours)",
+        "credits": "Ewen Rodrigues de Oliveira",
+        "date": "2026-12-24"
     },
     {
         "slug": "questions-de-cours-s5",
