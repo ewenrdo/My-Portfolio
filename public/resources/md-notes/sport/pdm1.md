@@ -98,8 +98,8 @@
 ### Séance 4 : Abdos & Cardio (Salle — 1h00 max)
 - Cable Crunch à la poulie : 4 x 10-12 (1'30) 
 - Relevé de bassin à la chaise romaine (lesté) : 3 x 10-12 (1'30) -> quand trop facile, passer à suspendu à la barre
-- Woodchopper à la poulie : 3 x 10-12 / côté (1'15) - Vacuum : 3x 30-45s (1') 
-- Marche inclinée sur tapis (Pente 8-10 %, 5,0 km/h) : 35 min
+- Rotation Buste Poulie (Haut vers Bas) : 3 x 10-12 / côté (1'15) - Vacuum : 3x 30-45s (1') 
+- Marche inclinée sur tapis (Pente n°10, 3,5 km/h) : reste du temps
 
 ### Séance 5 : Posture & Mobilité upper body (Maison — 30 min)
 - Oiseau : 3 x 15-20 (1'15) (6kg)
@@ -110,6 +110,49 @@
 - Dorsiflexion des chevilles contre mur : 3 x 10 reps / côté
 - Ouverture de hanches (90/90) : 3 x 45s / côté
 - Cat-Cow (Mobilisation colonne) : 2 x 10 cycles
+
+## PROGRAMME SEMAINE — MÉSOCYCLE 2
+
+### Séance 1 : Upper Body (Salle — 1h15) | RIR 2 (10 à 12 reps)
+- Dvp Incliné Haltères (30°) : 4 x 10-12 (2'30)
+- Tractions prise neutre : 4 x 10-12 (2'30)
+- Chest press : 3 x 10-12 (2')
+- Seated row : 3 x 10-12 (1'30)
+- Curl pupitre (machine) : 3 x 10-12 (1'30)
+- Extension triceps poulie haute prise en V : 3 x 10-12 (1'30)
+
+### Séance 2 : Lower Body (Salle — 1h15) | RIR 2 (10 à 12 reps)
+- SDT roumain haltères : 4 x 10-12 (2')
+- [SUPERSET] Leg press : 4 x 10-12 (—)
+- [SUPERSET] Extension mollets debout unilatéral : 3 x 15-20 (2'30)
+- Leg extension : 3 x 10-12 (1'30)
+- Leg curl : 3 x 10-12 (1'30)
+- Extension buste au banc lombaires (lestées) : 3 x 12-15 (1'30)
+
+### Séance 3 : Full-Body / Rappels (Salle — 1h15) | RIR 2 (10 à 12 reps)
+- Dvp Incliné Haltères (30°) : 4 x 10-12 (2'30)
+- Tirage vertical prise neutre : 4 x 10-12 (2')
+- Fentes bulgares : 3 x 10-12 / jambe (1'30)
+- Élévations latérales haltères : 3 x 12-15 (1'15)
+- [SUPERSET] Curl marteau poulie basse : 3 x 10-12 (—)
+- [SUPERSET] Extension triceps poulie hauteur de hanche : 3 x 10-12 (1'30)
+
+### Séance 4 : Abdos & Cardio (Salle — 1h00 max)
+- Entraînement pour muscle up (dizaine de minutes)
+- Cable Crunch à la poulie : 4 x 10-12 (1'30)
+- Relevé de bassin suspendu à la barre : 3 x ? (1'30)
+- Rotation Buste Poulie (Haut vers Bas) : 3 x 10-12 / côté (1'15) 
+- Marche inclinée sur tapis (Pente n°10, 4,0 km/h) : reste du temps
+
+### Séance 5 : Posture & Mobilité (Maison — 30 min)
+_(deux séries par exercice)_
+- Band Pull-Apart élastique
+- Vacuum
+- Dorsiflexion des chevilles contre mur
+- Cat-Cow (Mobilisation colonne)
+- _(s'il reste du temps)_ : Ouverture de hanches (90/90)
+
+### Séance 6 : Marche 30'
 
 ## INSTRUCTIONS DE TRANSITION M2 & M3
 
@@ -142,17 +185,19 @@ Intensité : RIR 3–4
 Charges : ~85–90 % des charges normales
 
 #### Full-Body A
-- Développé Incliné haltère : 2 × 8–10
+- Développé incliné haltère : 2 × 8–10
 - Tractions : 2 × 8–10
 - Presse à cuisses horizontale : 2 × 10–12
 - Leg Curl allongé (machine) : 2 × 10–12
 - Curl pupitre (machine) : 2 × 10–12
+- Extension triceps poulie haute (prise en V) : 2 × 10–12
 
-#### Full-Body B
+#### Full-Body B
 - Soulevé de Terre Roumain (haltères) : 2 × 8–10
 - Chest Press : 2 × 10–12
 - Seated row : 2 × 10–12
 - Extension jambes (machine) : 2 × 10–12
+- Élévations latérales haltères : 2 × 12–15 (très peu de fatigue nerveuse, garde les épaules actives)
 - Crunch poulie : 2 × 12–15
 
 -------
