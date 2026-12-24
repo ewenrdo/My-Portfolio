@@ -1,6 +1,4 @@
 import DockNav from '../../assets/components/DockNav';
-import CalendarLinkBuilder from '../../assets/components/CalendarLinkBuilder';
-import courses from '../../assets/courses.json';
 
 export const metadata = {
     title: 'Documentation API | Ewen Rodrigues de Oliveira',
@@ -78,34 +76,6 @@ const endpoints = [
 ]`,
         errorExample: `{
   "error": "Impossible de charger les ressources."
-}`,
-    },
-    {
-        method: 'GET',
-        path: '/api/calendar.ics',
-        description: 'Génère un lien de calendrier iCalendar pour l’emploi du temps. Depuis /timetable, choisissez vos matières puis ouvrez « Partager » : le lien « Abonnement calendrier (.ics) » du modal contient déjà les matières sélectionnées. Il peut aussi être construit directement avec le paramètre courses.',
-        parameters: [
-            { name: 'courses', required: false, type: 'string', description: 'Liste des codes de matières séparés par des virgules, par exemple `AC6,ST6,OP6`. Les matières du tronc commun sont toujours incluses. Sans ce paramètre, tous les cours sont retournés.' },
-        ],
-        calendarLinkBuilder: true,
-        responseType: 'text/calendar',
-        example: `BEGIN:VCALENDAR
-PRODID:-//EwenRDO//Timetable//FR
-VERSION:2.0
-CALSCALE:GREGORIAN
-BEGIN:VTIMEZONE
-TZID:Europe/Paris
-END:VTIMEZONE
-BEGIN:VEVENT
-UID:EVENEMENT-123
-SUMMARY:Anneaux et corps
-DTSTART;TZID=Europe/Paris:20261120T140000
-DTEND;TZID=Europe/Paris:20261120T160000
-LOCATION:Université Paris Cité
-END:VEVENT
-END:VCALENDAR`,
-        errorExample: `{
-  "error": "Impossible de générer le calendrier."
 }`,
     },
     {
@@ -215,16 +185,6 @@ export default function DocumentationPage() {
                                     <pre><code>{bodyExample.example}</code></pre>
                                 </div>
                             ))}
-
-                            {endpoint.calendarLinkBuilder && (
-                                <div className="api-section">
-                                    <h2>Générer le lien iCalendar</h2>
-                                    <p className="api-description">
-                                        Sélectionnez les matières sur <code>/timetable</code>, cliquez sur « Partager », puis utilisez ou copiez le lien affiché sous « Abonnement calendrier (.ics) ». Vous pouvez aussi construire directement le lien ci-dessous.
-                                    </p>
-                                    <CalendarLinkBuilder courses={courses} />
-                                </div>
-                            )}
 
                             <div className="api-section">
                                 <h2>Retour attendu</h2>

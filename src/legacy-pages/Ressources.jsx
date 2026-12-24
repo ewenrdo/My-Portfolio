@@ -338,10 +338,10 @@ export default function Ressources() {
             type: 'link'
         };
 
-        const timetableItem = {
-            isTimetable: true,
+        const edtItem = {
+            isEdt: true,
             title: 'Emploi du temps',
-            name: 'timetable',
+            name: 'edt',
             type: 'link'
         };
 
@@ -354,7 +354,7 @@ export default function Ressources() {
 
         return [
             ...currentFolderChildren,
-            timetableItem,
+            edtItem,
             simulatorItem,
             vacationCountdownItem
         ];
@@ -1283,12 +1283,12 @@ export default function Ressources() {
                                                         }
 
                                                         if (
-                                                            item.isTimetable
+                                                            item.isEdt
                                                         ) {
                                                             return (
-                                                                <li key="timetable-link">
+                                                                <li key="edt-link">
                                                                     <a
-                                                                        href="/timetable"
+                                                                        href="https://edt.ewenrdo.fr"
                                                                         className="apple-row"
                                                                         style={{
                                                                             textDecoration:

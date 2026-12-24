@@ -24,10 +24,5 @@ export default function sitemap() {
             changeFrequency: 'monthly',
             priority: 0.6,
         },
-        {
-            url: 'https://www.ewenrdo.fr/timetable',
-            changeFrequency: 'weekly',
-            priority: 0.9,
-        },
     ];
 }
