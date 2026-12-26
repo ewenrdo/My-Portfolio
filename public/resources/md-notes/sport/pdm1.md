@@ -72,7 +72,7 @@
 ## PROGRAMME SEMAINE - MÉSOCYCLE 1
 
 ### Séance 1 : Upper Body (Salle - 1h15) | RIR 2 (8 à 10 reps)
-- Dvp Incliné Haltères (30°) : 4 x 8-10 (2'30)
+- Dvp Incliné Smith (30°) : 4 x 8-10 (2'30)
 - Tractions prise neutre : 4 x 8-10 (2'30)
 - Développé couché : 3 x 8-10 (2')
 - Seated row : 3 x 8-10 (1'30)
@@ -114,7 +114,7 @@
 ## PROGRAMME SEMAINE - MÉSOCYCLE 2
 
 ### Séance 1 : Upper Body (Salle - 1h15) | RIR 2 (10 à 12 reps)
-- Dvp Incliné Haltères (30°) : 4 x 10-12 (2'30)
+- Dvp Incliné Smith (30°) : 4 x 10-12 (2'30)
 - Tractions prise neutre : 4 x 10-12 (2'30)
 - Chest press : 3 x 10-12 (2')
 - Seated row : 3 x 10-12 (1'30)
